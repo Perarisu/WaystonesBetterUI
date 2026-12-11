@@ -1,0 +1,36 @@
+gui_scale	2.0
+gui_size	550x340
+forge_search_short	Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.3.2)
+forge_search_chinese	传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.3.2)
+forge_search_full	Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.3.2)
+setup_0	Amber Camp 4f7084aa-9865-480a-b0d0-95006152d04f
+setup_12	Mountain Pass 7586028c-da06-433d-9c62-5a57597c787d
+setup_26	Pine Ridge cf4c7801-5637-4965-b0a6-aa7226c4945c
+setup_42	Violet Dock 462e25be-a3f4-4ce6-8789-de0be451c6a8
+setup_55	Coral Gate 079d1ad9-21dc-472b-a2c0-6ced506aa7f0
+waystone_use	SUCCESS
+waystone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+waystone_original_rows	[Amber Camp, Mountain Pass, Pine Ridge]
+all_tab_hover	scale 2.0, face #A8C6FF, above #1E1E1F, below #313233
+list_favorites	Pine Ridge starred, favorites only, all, unstar, empty favorites, all restored
+waystone_filtered_rows	Pine -> Pine Ridge
+waystone_clicked	Pine Ridge
+waystone_server_arrival	26.5,65.5,7.5
+waystone_client_arrival	26.5,65.5,7.5
+sharestone_use	SUCCESS
+sharestone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE
+sharestone_original_rows	[Coral Gate, Violet Dock]
+sharestone_filtered_rows	Coral -> Coral Gate
+sharestone_clicked	Coral Gate
+sharestone_server_arrival	55.5,65.5,7.5
+sharestone_client_arrival	55.5,65.5,7.5
+inventory_cancel	native inventory button, NEAREST -> Pine Ridge / Inventory travel · Free
+inventory_server_cancel	33.5,64.0,10.2
+inventory_client_cancel	33.5,64.0,10.2
+inventory_confirm	native inventory button, NEAREST -> Pine Ridge / Inventory travel · Free
+inventory_server_confirm	26.5,65.5,7.5
+inventory_client_confirm	26.5,65.5,7.5
+restricted_use	SUCCESS
+restricted_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+restricted_visitor	saved and reopened local 林间驿站, server kept Pine Ridge
+restricted_owner	server and display 松岭营地, alias cleared within 143 ms of observing server save
