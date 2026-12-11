@@ -31,7 +31,7 @@ public final class WaystoneIcons {
     private static WaystoneIconIndex index;
     private static Object connection;
     private static Path file;
-    private static JsonObject choices, styles;
+    private static JsonObject choices, styles, aliases;
     private static boolean writable, dirty;
 
     private WaystoneIcons() {}
@@ -72,6 +72,7 @@ public final class WaystoneIcons {
         connection = mc.getConnection();
         choices = new JsonObject();
         styles = new JsonObject();
+        aliases = new JsonObject();
         dirty = false;
         writable = true;
         file = FMLPaths.CONFIGDIR.get().resolve("waystones_better_ui/icons/" + WaystoneBrowserClient.profile(mc) + ".json");
@@ -80,9 +81,13 @@ public final class WaystoneIcons {
                 var root = JsonParser.parseReader(reader).getAsJsonObject();
                 choices = root.getAsJsonObject("choices");
                 styles = root.getAsJsonObject("styles");
+                if (root.has("aliases")) aliases = root.getAsJsonObject("aliases");
                 if (choices == null || styles == null) throw new IOException("Missing icon maps");
             } catch (IOException | RuntimeException ex) {
-                choices = new JsonObject(); styles = new JsonObject(); writable = false;
+                choices = new JsonObject();
+                styles = new JsonObject();
+                aliases = new JsonObject();
+                writable = false;
                 LogUtils.getLogger().warn("Could not read waystone icons at {}", file, ex);
             }
         }
@@ -94,7 +99,10 @@ public final class WaystoneIcons {
             Files.createDirectories(file.getParent());
             Path temp = Files.createTempFile(file.getParent(), "icons-", ".tmp");
             try {
-                var root = new JsonObject(); root.add("choices", choices); root.add("styles", styles);
+                var root = new JsonObject();
+                root.add("choices", choices);
+                root.add("styles", styles);
+                root.add("aliases", aliases);
                 Files.writeString(temp, new GsonBuilder().setPrettyPrinting().create().toJson(root));
                 try { Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
                 catch (AtomicMoveNotSupportedException ex) { Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING); }
@@ -112,15 +120,26 @@ public final class WaystoneIcons {
         return entry != null && entry.isJsonPrimitive() ? ResourceLocation.tryParse(entry.getAsString()) : null;
     }
 
-    static boolean save(IWaystone stone, ResourceLocation icon) {
+    static String alias(IWaystone stone) {
+        loadProfile();
+        var entry = aliases.get(stone.getWaystoneUid().toString());
+        return entry != null && entry.isJsonPrimitive() && !entry.getAsString().isBlank() ? entry.getAsString() : null;
+    }
+
+    static boolean save(IWaystone stone, ResourceLocation icon, String alias) {
         loadProfile();
         if (!writable) return false;
         String key = stone.getWaystoneUid().toString();
-        var old = choices.get(key);
+        var previousChoice = choices.get(key);
+        var previousAlias = aliases.get(key);
+        boolean previouslyDirty = dirty;
         if (icon == null) choices.remove(key); else choices.addProperty(key, icon.toString());
+        if (alias == null || alias.isBlank()) aliases.remove(key); else aliases.addProperty(key, alias);
         dirty = true;
         if (flush()) return true;
-        if (old == null) choices.remove(key); else choices.add(key, old);
+        if (previousChoice == null) choices.remove(key); else choices.add(key, previousChoice);
+        if (previousAlias == null) aliases.remove(key); else aliases.add(key, previousAlias);
+        dirty = previouslyDirty;
         return false;
     }
 

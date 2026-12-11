@@ -1142,7 +1142,9 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       }
    }
 
-   static Component waystoneName(IWaystone stone) {
+   public static Component waystoneName(IWaystone stone) {
+      String alias = WaystoneIcons.alias(stone);
+      if (alias != null) return Component.literal(alias);
       String name = stone.getName();
       if (name != null && !name.isBlank()) {
          return I18n.exists(name) ? Component.translatable(name) : Component.literal(name);
