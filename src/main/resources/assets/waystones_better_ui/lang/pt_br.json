@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "Usar",
   "gui.waystones_better_ui.no_icons": "Nenhum ícone encontrado",
   "gui.waystones_better_ui.icon_save_failed": "Falha ao salvar o ícone",
+  "gui.waystones_better_ui.confirm_travel": "Confirmar teletransporte",
   "map.waystones_better_ui.travel": "Teleportar",
   "map.waystones_better_ui.checking": "Verificando destino…",
   "map.waystones_better_ui.inventory": "Pelo inventário",

@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "Use",
   "gui.waystones_better_ui.no_icons": "No matching icons",
   "gui.waystones_better_ui.icon_save_failed": "Could not save icon",
+  "gui.waystones_better_ui.confirm_travel": "Confirm Travel",
   "map.waystones_better_ui.travel": "Travel",
   "map.waystones_better_ui.checking": "Checking destination…",
   "map.waystones_better_ui.inventory": "Inventory travel",

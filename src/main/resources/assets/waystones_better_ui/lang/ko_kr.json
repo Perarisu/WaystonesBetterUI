@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "선택",
   "gui.waystones_better_ui.no_icons": "일치하는 아이콘 없음",
   "gui.waystones_better_ui.icon_save_failed": "아이콘을 저장할 수 없습니다",
+  "gui.waystones_better_ui.confirm_travel": "순간이동 확인",
   "map.waystones_better_ui.travel": "순간이동",
   "map.waystones_better_ui.checking": "목적지 확인 중…",
   "map.waystones_better_ui.inventory": "보관함 순간이동",

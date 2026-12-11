@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "選択",
   "gui.waystones_better_ui.no_icons": "該当するアイコンはありません",
   "gui.waystones_better_ui.icon_save_failed": "アイコンを保存できませんでした",
+  "gui.waystones_better_ui.confirm_travel": "転移の確認",
   "map.waystones_better_ui.travel": "転移",
   "map.waystones_better_ui.checking": "行き先を確認中…",
   "map.waystones_better_ui.inventory": "インベントリから転移",

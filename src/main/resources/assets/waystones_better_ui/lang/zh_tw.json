@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "選用",
   "gui.waystones_better_ui.no_icons": "沒有符合的圖示",
   "gui.waystones_better_ui.icon_save_failed": "圖示儲存失敗",
+  "gui.waystones_better_ui.confirm_travel": "確認傳送",
   "map.waystones_better_ui.travel": "傳送",
   "map.waystones_better_ui.checking": "正在確認目的地…",
   "map.waystones_better_ui.inventory": "背包傳送",

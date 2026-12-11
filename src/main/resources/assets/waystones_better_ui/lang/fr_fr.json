@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "Choisir",
   "gui.waystones_better_ui.no_icons": "Aucune icône correspondante",
   "gui.waystones_better_ui.icon_save_failed": "Échec de l’enregistrement",
+  "gui.waystones_better_ui.confirm_travel": "Confirmer la téléportation",
   "map.waystones_better_ui.travel": "Se téléporter",
   "map.waystones_better_ui.checking": "Vérification de la destination…",
   "map.waystones_better_ui.inventory": "Depuis l’inventaire",
