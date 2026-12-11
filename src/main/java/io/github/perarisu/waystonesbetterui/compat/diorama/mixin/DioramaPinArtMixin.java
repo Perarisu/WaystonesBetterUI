@@ -18,8 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "dev.diorama.render.Pins", remap = false)
 abstract class DioramaPinArtMixin {
-    @Unique private static final float waystonesBetterUi$mapSide = 40f;
-    @Unique private static final float waystonesBetterUi$mapRadius = waystonesBetterUi$mapSide / 2f + 2f;
+    @Unique private static final float waystonesBetterUi$mapRadius = DioramaWaystonePins.MAP_SIDE / 2f + 2f;
 
     @Unique
     private static boolean waystonesBetterUi$largeStone(Waypoint point, int size) {
@@ -69,7 +68,7 @@ abstract class DioramaPinArtMixin {
     private static void waystonesBetterUi$draw(GuiGraphics graphics, Waypoint point, ResourceLocation icon,
             float centerX, float centerY, int size, float scale) {
         boolean fullscreen = size == Pins.LARGE;
-        int side = Math.max(4, Math.round((fullscreen ? waystonesBetterUi$mapSide : 16f) * scale));
+        int side = DioramaWaystonePins.iconSide(fullscreen, scale);
         int left = Math.round(centerX - side / 2f);
         int top = Math.round(centerY - side / 2f);
         if (fullscreen) WaystoneOutline.draw(graphics, icon, left, top, side, point.color);

@@ -1,6 +1,7 @@
 package io.github.perarisu.waystonesbetterui.compat.diorama.mixin;
 
 import dev.diorama.render.MapViewport;
+import dev.diorama.render.Pins;
 import dev.diorama.waypoint.Waypoint;
 import dev.diorama.waypoint.WaypointOverlay.Pin;
 import io.github.perarisu.waystonesbetterui.compat.diorama.DioramaWaystonePins;
@@ -27,5 +28,26 @@ abstract class DioramaWaypointOverlayMixin {
             "Ldev/diorama/waypoint/WaypointOverlay$Pin;clamped()Z"))
     private static boolean waystonesBetterUi$hitIconOnly(Pin pin) {
         return pin.clamped() || DioramaWaystonePins.texture(pin.waypoint()) != null;
+    }
+
+    @Inject(method = "under", at = @At("RETURN"), cancellable = true)
+    private static void waystonesBetterUi$hitCorners(List<Pin> pins, double mouseX, double mouseY,
+            CallbackInfoReturnable<Pin> result) {
+        if (result.getReturnValue() != null) return;
+        Pin nearest = null;
+        double best = Double.POSITIVE_INFINITY;
+        for (Pin pin : pins) {
+            if (pin.size() != Pins.LARGE || DioramaWaystonePins.texture(pin.waypoint()) == null) continue;
+            int side = DioramaWaystonePins.iconSide(true, pin.scale());
+            int left = Math.round(pin.x() - side / 2f);
+            int top = Math.round(pin.headY() - side / 2f);
+            if (mouseX < left || mouseX >= left + side || mouseY < top || mouseY >= top + side) continue;
+            double distance = Math.hypot(mouseX - pin.x(), mouseY - pin.headY());
+            if (distance < best) {
+                best = distance;
+                nearest = pin;
+            }
+        }
+        if (nearest != null) result.setReturnValue(nearest);
     }
 }

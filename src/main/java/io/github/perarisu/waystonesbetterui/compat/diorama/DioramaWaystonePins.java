@@ -23,6 +23,7 @@ import net.minecraft.util.Mth;
 
 /** Transient, per-screen pins. The native layout supplies projection, visibility, labels and hit boxes. */
 public final class DioramaWaystonePins {
+    public static final int MAP_SIDE = 40;
     private static final Map<Waypoint, ResourceLocation> TEXTURES = new WeakHashMap<>();
 
     public static ResourceLocation texture(Waypoint point) { return TEXTURES.get(point); }
@@ -30,6 +31,10 @@ public final class DioramaWaystonePins {
     private Object level;
     private String dimension;
     private long tick = Long.MIN_VALUE;
+
+    public static int iconSide(boolean fullscreen, float scale) {
+        return Math.max(4, Math.round((fullscreen ? MAP_SIDE : 16) * scale));
+    }
 
     public static boolean inside(MapViewport.View view, Waypoint point) {
         double projectedU = Projection.u(point.x + 0.5, point.z + 0.5);
