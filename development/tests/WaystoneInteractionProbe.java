@@ -50,6 +50,10 @@ public final class WaystoneInteractionProbe {
             require(serverPlayer != null, "matching integrated server player");
             testModList();
             if (!Files.exists(Path.of("baseline-only"))) testWaystones();
+            if (Files.exists(Path.of("test-map-and-rest"))) {
+                testMapTravel();
+                testRest();
+            }
             Files.writeString(Path.of("probe.result"), "passed\n");
             on(client, () -> invoke(client, "m_91395_"));
         } catch (Throwable t) {
@@ -101,7 +105,9 @@ public final class WaystoneInteractionProbe {
     }
 
     private static void setupStones() throws Exception {
-        // This level has a single bedrock layer. Provide solid landings and daylight for the test coordinates.
+        // Packs may generate structures above the flat preset. Clear headroom for every landing.
+        command("forceload add -5 4 60 12");
+        command("fill -5 64 4 60 75 12 minecraft:air");
         command("fill -5 63 4 60 63 12 minecraft:smooth_stone");
         command("time set noon");
         command("gamerule doDaylightCycle false");
@@ -195,6 +201,219 @@ public final class WaystoneInteractionProbe {
             record(label + "_client_arrival", x + "," + invoke(player, "m_20186_") + "," + z);
             return true;
         });
+    }
+
+    private static Object activeScreen() throws Exception { return field(client, "f_91080_"); }
+
+    private static Object openMap() throws Exception {
+        on(client, () -> {
+            require(activeScreen() == null, "free player input before map key");
+            Object mapping = field(type("dev.diorama.DioramaClient"), "OPEN_MAP");
+            String bound = (String) invoke(mapping, "m_90865_");
+            checkEqual("key.keyboard.m", bound, "default fullscreen key in the new profile");
+            int key = (int) invoke(field(mapping, "f_90816_"), "m_84873_");
+            int scan = (int) invoke(type("org.lwjgl.glfw.GLFW"), "glfwGetKeyScancode", key);
+            long handle = (long) invoke(invoke(client, "m_91268_"), "m_85439_");
+            Object keyboard = field(client, "f_91068_");
+            Method dispatch = type(MC + "client.KeyboardHandler").getDeclaredMethod("m_90893_",
+                    long.class, int.class, int.class, int.class, int.class);
+            dispatch.setAccessible(true);
+            dispatch.invoke(keyboard, handle, key, scan, 1, 0);
+            dispatch.invoke(keyboard, handle, key, scan, 0, 0);
+            record("fullscreen_key", invoke(mapping, "m_90860_") + " = " + bound);
+            return null;
+        });
+        await("Diorama fullscreen map", client, () -> type("dev.diorama.MapScreen").isInstance(activeScreen()));
+        return on(client, () -> activeScreen());
+    }
+
+    private static Object targetPin(Object map, UUID destination) throws Exception {
+        List<?> pins = (List<?>) invoke(map, "pins");
+        Object target = null;
+        for (Object pin : pins) {
+            Object point = invoke(pin, "waypoint");
+            if (!destination.equals(field(point, "id"))) continue;
+            require(target == null, "one pin for the activated UUID " + destination);
+            checkEqual("Pine Ridge", field(point, "name"), "map label");
+            checkEqual("WAYSTONE", field(point, "kind").toString(), "map icon kind");
+            target = pin;
+        }
+        return target;
+    }
+
+    private static void pointAtPin(Object map, UUID id, boolean drag) throws Exception {
+        await("rendered target pin", client, () -> targetPin(map, id) != null);
+        on(client, () -> {
+            Object pin = targetPin(map, id);
+            double x = (float) invoke(pin, "x"), y = (float) invoke(pin, "headY");
+            Object hit = invoke(type("dev.diorama.waypoint.WaypointOverlay"), "under", invoke(map, "pins"), x, y);
+            require(hit == pin, "Diorama's hit test selected the visible target at " + x + "," + y);
+            invoke(map, "m_6375_", x, y, 0);
+            if (drag) {
+                x += 24;
+                y += 14;
+                invoke(map, "m_7979_", x, y, 0, 24.0, 14.0);
+            }
+            invoke(map, "m_6348_", x, y, 0);
+            record(drag ? "map_drag_release" : "map_pin_click", id + " at GUI " + x + "," + y);
+            return null;
+        });
+    }
+
+    private record MapView(double u, double v, double zoom, String dimension) {}
+
+    private static MapView mapView(Object map) throws Exception {
+        double[] center = (double[]) invoke(map, "centre");
+        return new MapView(center[0], center[1], (double) invoke(map, "zoom"), (String) invoke(map, "dimension"));
+    }
+
+    private static Object dialog(Object map) throws Exception {
+        await("click opened a travel screen", client, () -> activeScreen() != null && activeScreen() != map
+                && activeScreen().getClass().getName().startsWith("io.github.perarisu.waystonesbetterui."));
+        return on(client, () -> activeScreen());
+    }
+
+    // Read the server's translated reply currently displayed by the screen.
+    private static Object message(Object screen, String key) throws Exception {
+        Object status = field(screen, "status");
+        Object contents = invoke(status, "m_214077_");
+        return type(MC + "network.chat.contents.TranslatableContents").isInstance(contents)
+                && key.equals(invoke(contents, "m_237508_")) ? status : null;
+    }
+
+    private static Object confirmButton(Object screen) throws Exception {
+        for (Object widget : children(screen)) {
+            if (!type(MC + "client.gui.components.Button").isInstance(widget)) continue;
+            Object contents = invoke(invoke(widget, "m_6035_"), "m_214077_");
+            if (!type(MC + "network.chat.contents.TranslatableContents").isInstance(contents)) continue;
+            String key = (String) invoke(contents, "m_237508_");
+            if (key.equals("map.waystones_better_ui.travel")) return widget;
+        }
+        throw new AssertionError("could not find the visible travel confirmation button");
+    }
+
+    private static void testMapTravel() throws Exception {
+        UUID target = on(server, () -> {
+            command("gamemode survival @a");
+            command("gamerule doMobSpawning false");
+            command("gamerule naturalRegeneration false");
+            command("difficulty normal");
+            moveByStone(0);
+            Object tile = invoke(invoke(server, "m_129783_"), "m_7702_", pos(26));
+            return (UUID) invoke(invoke(tile, "getWaystone"), "getWaystoneUid");
+        });
+        await("client stands at the origin", client, () -> Math.abs((double) invoke(player, "m_20185_") - 0.5) < 1);
+        Object map = openMap();
+        await("initial native pin layout", client, () -> targetPin(map, target) != null);
+        screenshot("map-pins");
+        MapView beforeDrag = on(client, () -> mapView(map));
+        pointAtPin(map, target, true);
+        await("drag panned without opening travel", client, () -> activeScreen() == map && !mapView(map).equals(beforeDrag));
+        MapView panned = on(client, () -> mapView(map));
+        pointAtPin(map, target, false);
+        Object first = dialog(map);
+        await("first server quote", client, () -> message(first, "map.waystones_better_ui.quote") != null);
+        screenshot("map-confirmation");
+        on(client, () -> invoke(first, "m_7933_", 256, 0, 0));
+        await("cancel restores panned map", client, () -> activeScreen() == map && panned.equals(mapView(map)));
+        record("map_cancel_preserved_view", panned);
+        require(on(server, () -> Math.abs((double) invoke(serverPlayer, "m_20185_") - 0.5) < 1), "cancel kept origin");
+        pointAtPin(map, target, false);
+        Object second = dialog(map);
+        await("enabled confirm after quote", client, () -> message(second, "map.waystones_better_ui.quote") != null
+                && Boolean.TRUE.equals(field(confirmButton(second), "f_93623_")));
+        on(client, () -> {
+            checkEqual("Pine Ridge", invoke(invoke(second, "m_96636_"), "getString"), "selected stone title");
+            String quote = (String) invoke(message(second, "map.waystones_better_ui.quote"), "getString");
+            require(quote.contains("Amber Camp") && !quote.contains("waystones_better_ui."), "localized source and cost: " + quote);
+            record("map_quote", quote);
+            click(second, confirmButton(second));
+            return null;
+        });
+        await("server map arrival", server, () -> arrival(serverPlayer, 26, "map_server_arrival"));
+        await("client map arrival", client, () -> activeScreen() == null && arrival(player, 26, "map_client_arrival"));
+
+        on(server, () -> {
+            moveByStone(36);
+            Object config = field(invoke(type(WS + "config.WaystonesConfig"), "getActive"), "inventoryButton");
+            config.getClass().getField("inventoryButton").set(config, "ANY");
+            invoke(type(WS + "core.PlayerWaystoneManager"), "setInventoryButtonCooldownUntil",
+                    serverPlayer, System.currentTimeMillis() + 120_000);
+            return null;
+        });
+        await("stand beyond physical origin range", client, () -> Math.abs((double) invoke(player, "m_20185_") - 36.5) < 1);
+        Object secondMap = openMap();
+        pointAtPin(secondMap, target, false);
+        Object rejected = dialog(secondMap);
+        await("server denied inventory cooldown", client, () -> message(rejected, "map.waystones_better_ui.cooldown") != null);
+        on(client, () -> {
+            require(Boolean.FALSE.equals(field(confirmButton(rejected), "f_93623_")), "blocked confirmation");
+            String cooldown = (String) invoke(message(rejected, "map.waystones_better_ui.cooldown"), "getString");
+            require(!cooldown.contains("waystones_better_ui.") && cooldown.matches(".*[0-9].*"), "localized cooldown duration: " + cooldown);
+            record("map_cooldown", cooldown);
+            invoke(rejected, "m_7933_", 256, 0, 0);
+            invoke(secondMap, "m_7933_", 256, 0, 0);
+            return null;
+        });
+        require(on(server, () -> Math.abs((double) invoke(serverPlayer, "m_20185_") - 36.5) < 1), "blocked travel kept position");
+    }
+
+    private static boolean arrival(Object who, int target, String label) throws Exception {
+        double x = (double) invoke(who, "m_20185_"), y = (double) invoke(who, "m_20186_"), z = (double) invoke(who, "m_20189_");
+        if (Math.abs(x - target - 0.5) > 3 || Math.abs(z - 8.5) > 3) return false;
+        record(label, x + "," + y + "," + z);
+        return true;
+    }
+
+    private record Vitals(long tick, float health, double x) {}
+
+    private static Vitals vitals() throws Exception {
+        long tick = (long) invoke(invoke(server, "m_129783_"), "m_46467_");
+        return new Vitals(tick, (float) invoke(serverPlayer, "m_21223_"), (double) invoke(serverPlayer, "m_20185_"));
+    }
+
+    private static Vitals observeRest(String name, Vitals initial, int minimum, int maximum, float nextHealth) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(35);
+        while (System.nanoTime() < deadline) {
+            Vitals sample = on(server, () -> vitals());
+            long delta = sample.tick - initial.tick;
+            if (delta < minimum) checkEqual(initial.health, sample.health, name + " premature recovery at tick " + delta);
+            else if (sample.health == nextHealth) {
+                require(delta <= maximum, name + " was late: " + delta);
+                record(name, initial + " -> " + sample);
+                return sample;
+            }
+            require(delta <= maximum, name + " exceeded tick window at " + sample);
+            Thread.sleep(35);
+        }
+        throw new AssertionError("world did not advance during " + name);
+    }
+
+    private static Vitals damage() throws Exception {
+        Vitals before = vitals();
+        command("damage @a[limit=1] 3 minecraft:generic");
+        Vitals after = vitals();
+        require(after.health < before.health, "real damage event reduced health");
+        return after;
+    }
+
+    private static void testRest() throws Exception {
+        Vitals start = on(server, () -> {
+            moveByStone(0);
+            invoke(serverPlayer, "m_21153_", 12.0F);
+            return damage();
+        });
+        Vitals first = observeRest("rest_after_hit", start, 139, 146, start.health + 1);
+        Vitals next = observeRest("rest_single_interval", first, 37, 43, first.health + 1);
+        await("client health updated", client, () -> (float) invoke(player, "m_21223_") == next.health);
+        Vitals hit = on(server, () -> damage());
+        Vitals healed = observeRest("rest_second_hit_resets_delay", hit, 139, 146, hit.health + 1);
+        Vitals outside = on(server, () -> { moveByStone(37); return vitals(); });
+        checkEqual(healed.health, outside.health, "health on leaving");
+        observeRest("rest_stopped_outside", outside, 100, 106, outside.health);
+        Vitals overlap = on(server, () -> { moveByStone(6); return vitals(); });
+        Vitals resumed = observeRest("rest_two_stones_resume", overlap, 39, 49, overlap.health + 1);
+        observeRest("rest_two_stones_same_rate", resumed, 37, 43, resumed.health + 1);
     }
 
     private static List<String> visibleDestinations(Object screen) throws Exception {

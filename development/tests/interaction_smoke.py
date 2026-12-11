@@ -33,9 +33,12 @@ def main():
     for name in ['java', 'version-json', 'client-jar', 'libraries', 'assets', 'gate-run', 'addon', 'waystones', 'balm']:
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--pack-mods', type=Path)
+    parser.add_argument('--diorama', type=Path, help='Exercise the bound fullscreen-map key, travel, and rest in this Diorama build.')
     parser.add_argument('--baseline', action='store_true', help='only test the previous version’s Forge list registration')
     parser.add_argument('--language', choices=['en_us','zh_cn'], default='en_us')
     opts = parser.parse_args()
+    if opts.baseline and opts.diorama:
+        parser.error('--diorama requires a candidate with map travel and rest.')
     if os.name != 'nt':
         parser.error('This driver uses Windows Forge launcher libraries and Java 17.')
     java = opts.java.resolve(strict=True)
@@ -48,6 +51,8 @@ def main():
     proof = json.loads((gate / 'summary.json').read_text(encoding='utf-8'))
     if not any(c['case'] == 'no-maps' and c['passed'] for c in proof['cases']):
         parser.error('The source gate must have generated its isolated no-maps world successfully.')
+    if opts.diorama and proof['addon_sha256'] != base.sha256(opts.addon):
+        parser.error('Run the dedicated-server gate with the candidate jar before testing map travel.')
 
     run = Path(tempfile.mkdtemp(prefix='interaction-', dir=base.GATES))
     print(f'Test directory: {run}', flush=True)
@@ -65,8 +70,14 @@ def main():
         jars = [opts.addon]
     else:
         jars = [opts.addon, opts.waystones, opts.balm]
+        if opts.diorama:
+            jars.append(opts.diorama)
     for jar in jars:
         shutil.copyfile(jar, mods / jar.name)
+    if opts.diorama:
+        if base.sha256(mods / opts.diorama.name) != base.sha256(opts.diorama):
+            raise ValueError('The installed Diorama artifact differs from the requested build.')
+        (game / 'test-map-and-rest').touch()
     local_world = game / 'saves' / base.WORLD
     local_world.mkdir(parents=True)
     shutil.copyfile(gate / 'no-maps/gate-world/level.dat', local_world / 'level.dat')
@@ -105,6 +116,8 @@ def main():
               'probe': base.read(result_file).strip(), 'observations': events,
               'screenshots': sorted(p.name for p in (game / 'evidence').glob('*.png'))}
     report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started and report['server_saved'])
+    if opts.diorama:
+        report['diorama'] = {'jar': opts.diorama.name, 'sha256': base.sha256(opts.diorama)}
     summary = json.dumps(report, indent=2, ensure_ascii=False) + '\n'
     (run / 'summary.json').write_text(summary, encoding='utf-8')
     print(summary, flush=True)

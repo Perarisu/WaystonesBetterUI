@@ -1,0 +1,195 @@
+{
+  "minecraft": "1.20.1",
+  "forge": "47.4.28",
+  "addon": "0.2.0",
+  "sha256": "1f210b605ad2616fd6e5cead6e4551a618b5436c897929eff0a9cad6ccab7ac9",
+  "profiles": "Fresh configurations and isolated development worlds. Physical waystone travel and rejected inventory cooldown were exercised; paid travel, cross-dimension and multiplayer were not exercised.",
+  "full_pack_error_fatal_lines": 213,
+  "first_full_pack_run": "A pack-generated obstruction suffocated the test player. The driver now clears headroom in the fixture before placing test stones.",
+  "integrated": [
+    {
+      "forge": "1.20.1-47.4.28",
+      "java": "openjdk version \"17.0.19\" 2026-04-21",
+      "language": "zh_cn",
+      "baseline": false,
+      "addon_sha256": "1f210b605ad2616fd6e5cead6e4551a618b5436c897929eff0a9cad6ccab7ac9",
+      "mod_count": 198,
+      "excluded": [
+        "waystones-better-ui-forge-1.20.1-0.1.1.jar"
+      ],
+      "world": "fresh isolated flat development world",
+      "integrated_server_started": true,
+      "client_joined": true,
+      "server_saved": true,
+      "exit": 0,
+      "probe": "passed",
+      "observations": {
+        "forge_search_short": "Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.2.0)",
+        "forge_search_chinese": "传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.2.0)",
+        "forge_search_full": "Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.2.0)",
+        "setup_0": "Amber Camp c9dc9680-5a85-43be-af1f-5d1baa96a74e",
+        "setup_12": "Mountain Pass 08b5225a-31ff-4751-a549-ecb0e35d540b",
+        "setup_26": "Pine Ridge 3d7efcfd-a7e3-426f-8e3a-8522eb3ca09a",
+        "setup_42": "Violet Dock 9d2d438b-2218-4cc6-a845-5591b778746a",
+        "setup_55": "Coral Gate 38cbda54-e24d-4f64-8d57-7ec042ae80fc",
+        "waystone_use": "SUCCESS",
+        "waystone_server_menu": "net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE",
+        "waystone_original_rows": "[Amber Camp, Mountain Pass, Pine Ridge]",
+        "waystone_filtered_rows": "Pine -> Pine Ridge",
+        "waystone_clicked": "Pine Ridge",
+        "waystone_server_arrival": "26.5,65.42159999847412,7.5",
+        "waystone_client_arrival": "26.5,65.26636799395752,7.5",
+        "sharestone_use": "SUCCESS",
+        "sharestone_server_menu": "net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE",
+        "sharestone_original_rows": "[Coral Gate, Violet Dock]",
+        "sharestone_filtered_rows": "Coral -> Coral Gate",
+        "sharestone_clicked": "Coral Gate",
+        "sharestone_server_arrival": "55.5,65.5,7.5",
+        "sharestone_client_arrival": "55.5,65.5,7.5",
+        "fullscreen_key": "key.diorama.open_map = key.keyboard.m",
+        "map_drag_release": "3d7efcfd-a7e3-426f-8e3a-8522eb3ca09a at GUI 351.0,171.85987854003906",
+        "map_pin_click": "3d7efcfd-a7e3-426f-8e3a-8522eb3ca09a at GUI 255.0,157.85987854003906",
+        "map_cancel_preserved_view": "MapView[u=-11.5, v=-40.324753700124944, zoom=2.0, dimension=minecraft:overworld]",
+        "map_quote": "Amber Camp · 免费",
+        "map_server_arrival": "26.5,65.5,7.5",
+        "map_client_arrival": "26.5,65.5,7.5",
+        "map_cooldown": "还需等待 120 秒",
+        "rest_after_hit": "Vitals[tick=102, health=9.0, x=0.5] -> Vitals[tick=242, health=10.0, x=0.5]",
+        "rest_single_interval": "Vitals[tick=242, health=10.0, x=0.5] -> Vitals[tick=282, health=11.0, x=0.5]",
+        "rest_second_hit_resets_delay": "Vitals[tick=282, health=8.0, x=0.5] -> Vitals[tick=422, health=9.0, x=0.5]",
+        "rest_stopped_outside": "Vitals[tick=422, health=9.0, x=37.5] -> Vitals[tick=522, health=9.0, x=37.5]",
+        "rest_two_stones_resume": "Vitals[tick=522, health=9.0, x=6.5] -> Vitals[tick=563, health=10.0, x=6.5]",
+        "rest_two_stones_same_rate": "Vitals[tick=563, health=10.0, x=6.5] -> Vitals[tick=603, health=11.0, x=6.5]"
+      },
+      "screenshots": [
+        "forge-better-ui.png",
+        "map-confirmation.png",
+        "map-pins.png",
+        "sharestone-filtered.png",
+        "sharestone-list.png",
+        "waystone-filtered.png",
+        "waystone-list.png"
+      ],
+      "passed": true,
+      "diorama": {
+        "jar": "diorama-0.13.0-forge-1.20.1.jar",
+        "sha256": "f7bd06208094987bbb534009e2bf23821d624b0437da4e2b33a3c681d761d38e"
+      }
+    },
+    {
+      "forge": "1.20.1-47.4.28",
+      "java": "openjdk version \"17.0.19\" 2026-04-21",
+      "language": "en_us",
+      "baseline": false,
+      "addon_sha256": "1f210b605ad2616fd6e5cead6e4551a618b5436c897929eff0a9cad6ccab7ac9",
+      "mod_count": 4,
+      "excluded": [],
+      "world": "fresh isolated flat development world",
+      "integrated_server_started": true,
+      "client_joined": true,
+      "server_saved": true,
+      "exit": 0,
+      "probe": "passed",
+      "observations": {
+        "forge_search_short": "Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.2.0)",
+        "forge_search_chinese": "传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.2.0)",
+        "forge_search_full": "Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.2.0)",
+        "setup_0": "Amber Camp d33936c0-11d4-4e1f-8db4-60c7d61e992f",
+        "setup_12": "Mountain Pass 26169c97-3292-4116-912d-68f2efac3eeb",
+        "setup_26": "Pine Ridge 75594f95-270c-44c4-a517-784f173d8f34",
+        "setup_42": "Violet Dock 1391f330-c81a-4b47-af38-0d805440f01c",
+        "setup_55": "Coral Gate 73c2d56e-b4d9-4bcd-9ba4-b6803b3987d7",
+        "waystone_use": "SUCCESS",
+        "waystone_server_menu": "net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE",
+        "waystone_original_rows": "[Amber Camp, Mountain Pass, Pine Ridge]",
+        "waystone_filtered_rows": "Pine -> Pine Ridge",
+        "waystone_clicked": "Pine Ridge",
+        "waystone_server_arrival": "26.5,65.5,7.5",
+        "waystone_client_arrival": "26.5,65.5,7.5",
+        "sharestone_use": "SUCCESS",
+        "sharestone_server_menu": "net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE",
+        "sharestone_original_rows": "[Coral Gate, Violet Dock]",
+        "sharestone_filtered_rows": "Coral -> Coral Gate",
+        "sharestone_clicked": "Coral Gate",
+        "sharestone_server_arrival": "55.5,65.5,7.5",
+        "sharestone_client_arrival": "55.5,65.5,7.5",
+        "fullscreen_key": "key.diorama.open_map = key.keyboard.m",
+        "map_drag_release": "75594f95-270c-44c4-a517-784f173d8f34 at GUI 351.0,171.85987854003906",
+        "map_pin_click": "75594f95-270c-44c4-a517-784f173d8f34 at GUI 255.0,157.85987854003906",
+        "map_cancel_preserved_view": "MapView[u=-11.5, v=-40.324753700124944, zoom=2.0, dimension=minecraft:overworld]",
+        "map_quote": "Amber Camp · Free",
+        "map_server_arrival": "26.5,65.5,7.5",
+        "map_client_arrival": "26.5,65.5,7.5",
+        "map_cooldown": "Ready in 120 s",
+        "rest_after_hit": "Vitals[tick=177, health=9.0, x=0.5] -> Vitals[tick=317, health=10.0, x=0.5]",
+        "rest_single_interval": "Vitals[tick=317, health=10.0, x=0.5] -> Vitals[tick=357, health=11.0, x=0.5]",
+        "rest_second_hit_resets_delay": "Vitals[tick=357, health=8.0, x=0.5] -> Vitals[tick=497, health=9.0, x=0.5]",
+        "rest_stopped_outside": "Vitals[tick=497, health=9.0, x=37.5] -> Vitals[tick=597, health=9.0, x=37.5]",
+        "rest_two_stones_resume": "Vitals[tick=597, health=9.0, x=6.5] -> Vitals[tick=638, health=10.0, x=6.5]",
+        "rest_two_stones_same_rate": "Vitals[tick=638, health=10.0, x=6.5] -> Vitals[tick=678, health=11.0, x=6.5]"
+      },
+      "screenshots": [
+        "forge-better-ui.png",
+        "map-confirmation.png",
+        "map-pins.png",
+        "sharestone-filtered.png",
+        "sharestone-list.png",
+        "waystone-filtered.png",
+        "waystone-list.png"
+      ],
+      "passed": true,
+      "diorama": {
+        "jar": "diorama-0.13.0-forge-1.20.1.jar",
+        "sha256": "f7bd06208094987bbb534009e2bf23821d624b0437da4e2b33a3c681d761d38e"
+      }
+    }
+  ],
+  "dedicated": {
+    "forge": "1.20.1-47.4.28",
+    "java": "openjdk version \"17.0.19\" 2026-04-21",
+    "addon_sha256": "1f210b605ad2616fd6e5cead6e4551a618b5436c897929eff0a9cad6ccab7ac9",
+    "cases": [
+      {
+        "case": "no-maps",
+        "passed": true,
+        "exit": 0,
+        "mods": [
+          "waystones-better-ui-forge-1.20.1-0.2.0.jar",
+          "[传送石碑／指路石] waystones-forge-1.20.1-14.1.21.jar",
+          "[Balm] balm-forge-1.20.1-7.3.44.jar"
+        ],
+        "evidence": [
+          "[12Dec2026 00:14:16.294] [main/DEBUG] [net.minecraftforge.fml.javafmlmod.FMLModContainer/LOADING]: Creating FMLModContainer instance for io.github.perarisu.waystonesbetterui.WaystonesBetterUI",
+          "[12Dec2026 00:14:29.252] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (3.612s)! For help, type \"help\""
+        ],
+        "timed_out": false
+      },
+      {
+        "case": "missing-waystones",
+        "passed": true,
+        "exit": 0,
+        "mods": [
+          "waystones-better-ui-forge-1.20.1-0.2.0.jar",
+          "[Balm] balm-forge-1.20.1-7.3.44.jar"
+        ],
+        "evidence": [
+          "Mod ID: 'waystones', Requested by: 'waystones_better_ui', Expected range: '[14.1.17,15)', Actual version: '[MISSING]'"
+        ],
+        "timed_out": false
+      },
+      {
+        "case": "missing-balm",
+        "passed": true,
+        "exit": 0,
+        "mods": [
+          "waystones-better-ui-forge-1.20.1-0.2.0.jar",
+          "[传送石碑／指路石] waystones-forge-1.20.1-14.1.21.jar"
+        ],
+        "evidence": [
+          "Mod ID: 'balm', Requested by: 'waystones_better_ui', Expected range: '[7.3.28,8)', Actual version: '[MISSING]'"
+        ],
+        "timed_out": false
+      }
+    ]
+  }
+}
