@@ -2,11 +2,11 @@
 
 面向 Minecraft **1.20.1 / Forge** 的独立 Waystones 附属模组，计划在 **CurseForge** 分发。首版面向单人世界与多人服务器，玩家和整合包作者可按需选配地图。
 
-**0.3.1 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
+**0.3.2 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
 
 ## 石碑界面
 
-列表、编辑、选图和传送确认采用基岩版 OreUI 风格，沿用深灰底色、浅蓝选中和金色收藏。按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
+列表、编辑、选图和传送确认采用基岩版 OreUI 风格，沿用深灰底色、浅蓝选中和金色收藏。控件通过底色变化提示悬停、键盘焦点和选中状态。按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
 
 从列表「⋮ → 编辑」或 Diorama 大地图右键石碑打开编辑页。同维度、距离石碑中心 8 格以内且有编辑权限时可更改公共名称。其他情况下可设置个人别名，留空并保存即可恢复公共名称。点击名称左侧的图标，选好后点「选用」，再点「保存」。别名和图标按玩家、世界或服务器及石碑分别保存。
 
@@ -15,7 +15,7 @@
 ## 大地图与休整
 
 - **Diorama 小地图**　启用小地图和点位显示后，只显示当前视野内已激活的普通石碑。可见范围跟随缩放、旋转和圆形或方形边界变化。
-- **Diorama 全屏地图**　按地图键（默认 M），石碑图标以原尺寸的 2.5 倍绘制，每座石碑有固定的随机色描边。左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
+- **Diorama 全屏地图**　按地图键（默认 M）打开。石碑图标的基准边长为 24 个 GUI 像素，随地图的点位大小设置缩放。每座石碑的描边颜色随机分配后固定，宽 3 个 GUI 像素，紧贴图案轮廓。左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
 - **石碑休整**　默认在已激活或公开的普通石碑 8 格范围内，每 40 tick 恢复 1 点生命。受伤后先等 100 tick，再累计恢复间隔，第一次回血约在 7 秒后。离开范围中断累计，多碑重叠只生效一次。在存档的 `serverconfig/waystones_better_ui-server.toml` 中可调整半径、受伤等待时间、恢复间隔、回血量和饥饿恢复量（默认 0）。
 
 ## 安装关系
@@ -41,7 +41,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.1.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.2.jar
 ```
 
 ## CurseForge distribution

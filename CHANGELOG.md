@@ -1,3 +1,9 @@
+## 0.3.2
+
+- Removed the white hover and selection outlines from waystone controls. Background colors now indicate hover, keyboard focus and selection.
+- Reduced the base size of waystone icons on Diorama’s fullscreen map from 40 to 24 GUI pixels (60% of the previous size). Icons scale with the map’s waypoint size setting.
+- Closed gaps between map icons and their outlines. Each waystone keeps its stable random color. The outline extends one GUI pixel inward and one outward from the previous stroke, for a total width of three GUI pixels.
+
 ## 0.3.1
 
 - Reworked the waystone and sharestone lists, menus, editor, icon picker and travel dialogs in a Bedrock-inspired OreUI style with the original gray and blue palette. Nearest and named inventory destinations use the same travel dialog.
