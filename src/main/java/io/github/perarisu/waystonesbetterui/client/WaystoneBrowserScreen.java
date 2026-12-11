@@ -32,11 +32,15 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class WaystoneBrowserScreen extends AbstractContainerScreen<WaystoneSelectionMenu> {
-   private static final int ROW_HEIGHT = 31;
-   private static final int ROW_FACE = 29;
-   private static final int DIMENSION_HEIGHT = 19;
-   private static final float SMALL = 0.7777778F;
-   private static final float CATEGORY = 0.8888889F;
+   private static final int ROW_HEIGHT = 36;
+   private static final int ROW_FACE = 32;
+   private static final int DIMENSION_HEIGHT = 24;
+   private static final int TOOL_WIDTH = 24;
+   private static final int TAB_HEIGHT = 24;
+   private static final int FOOTER = 32;
+   private static final int LIST_TOP = OreUiPaint.HEADER + TAB_HEIGHT + 32;
+   private static final int MENU_WIDTH = 128;
+   private static final int OPTION_HEIGHT = 22;
    private final WaystoneFavoriteStore store;
    private final String profile;
    private final boolean shared;
@@ -72,6 +76,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private int dimensionRows;
    private int mainX;
    private int mainWidth;
+   private int destinationWidth;
    private int listTop;
    private int listBottom;
    private int sidebarWidth;
@@ -109,49 +114,46 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    protected void init() {
       this.clearGestures();
       this.dragTarget = 0;
-      this.imageWidth = 390;
-      this.imageHeight = 306;
-      this.contentScale = Math.min(1.0F, Math.min(((float)this.width - 12.0F) / (float)this.imageWidth, ((float)this.height - 12.0F) / (float)this.imageHeight));
+      this.imageWidth = Mth.clamp(this.width - 16, 308, 416);
+      int fixedHeight = LIST_TOP + 4 + FOOTER;
+      this.rows = Mth.clamp((this.height - 8 - fixedHeight) / ROW_HEIGHT, 3, 6);
+      this.imageHeight = fixedHeight + this.rows * ROW_HEIGHT;
+      this.contentScale = Math.min(1.0F, Math.min((this.width - 8f) / this.imageWidth, (this.height - 8f) / this.imageHeight));
       this.width = Math.round((float)this.width / this.contentScale);
       this.height = Math.round((float)this.height / this.contentScale);
       super.init();
       this.content.clear();
       this.overlay.clear();
       this.contextStone = null;
-      this.sidebarWidth = this.imageWidth >= 380 ? 98 : 88;
-      this.mainX = this.leftPos + 10 + this.sidebarWidth + 8;
-      this.mainWidth = this.imageWidth - (this.mainX - this.leftPos) - 10;
-      this.bodyTop = this.topPos + 59;
-      this.listTop = this.bodyTop + 26;
-      this.footerY = this.topPos + this.imageHeight - 27;
-      this.rows = Math.max(1, Math.min(6, (this.footerY - 7 - this.listTop + 2) / 31));
-      this.listBottom = this.listTop + this.rows * 31 - 2;
-      this.sidebarBottom = this.footerY - 6;
-      this.dimensionRows = Math.max(1, (this.sidebarBottom - this.bodyTop - 4) / 19);
+      this.sidebarWidth = this.imageWidth / 4;
+      this.mainX = this.leftPos + this.sidebarWidth + 8;
+      this.mainWidth = this.imageWidth - this.sidebarWidth - 16;
+      this.bodyTop = this.topPos + OreUiPaint.HEADER + TAB_HEIGHT + 8;
+      this.listTop = this.topPos + LIST_TOP;
+      this.footerY = this.topPos + this.imageHeight - FOOTER;
+      this.listBottom = this.listTop + this.rows * ROW_HEIGHT - 4;
+      this.sidebarBottom = this.footerY - 8;
+      this.dimensionRows = (this.sidebarBottom - this.bodyTop) / DIMENSION_HEIGHT;
       this.allTab = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
          new WaystoneBrowserScreen.ActionButton(
-            this.leftPos + 10, this.topPos + 30, (this.imageWidth - 20) / 2, 22, label("all"), () -> this.changePage(false)
+            this.leftPos + 1, this.topPos + OreUiPaint.HEADER, (this.imageWidth - 2) / 2, TAB_HEIGHT, label("all"), () -> this.changePage(false)
          )
       );
       this.favoritesTab = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
          new WaystoneBrowserScreen.ActionButton(
             this.allTab.getX() + this.allTab.getWidth(),
             this.allTab.getY(),
-            this.imageWidth - 20 - this.allTab.getWidth(),
-            22,
+            this.imageWidth - 2 - this.allTab.getWidth(),
+            TAB_HEIGHT,
             label("favorites"),
             () -> this.changePage(true)
          )
       );
       WaystoneBrowserScreen.ActionButton close = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
-         new WaystoneBrowserScreen.ActionButton(this.leftPos + this.imageWidth - 25, this.topPos + 3, 20, 20, label("close"), this::onClose)
+         new WaystoneBrowserScreen.ActionButton(this.leftPos + this.imageWidth - 25, this.topPos + 2, 22, 22, label("close"), this::onClose)
       );
       close.icon = WaystoneBrowserScreen.Icon.CLOSE;
-      close.plain = true;
-
-      this.search = new EditBox(this.font, this.mainX + 17, this.bodyTop + 5, this.mainWidth - 36, 12, label("search"));
-      this.search.setBordered(false);
-      this.search.setTextColor(15790320);
+      this.search = new OreTextField(this.font, this.mainX, this.bodyTop, this.mainWidth, 20, label("search"), true);
       this.search.setMaxLength(128);
       this.search.setValue(this.query);
       this.search.setResponder(value -> {
@@ -164,17 +166,16 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       this.addRenderableWidget(this.search);
       this.clearSearch = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
          new WaystoneBrowserScreen.ActionButton(
-            this.mainX + this.mainWidth - 17, this.bodyTop + 3, 14, 14, label("clear_search"), () -> this.search.setValue("")
+            this.mainX + this.mainWidth - 18, this.bodyTop + 2, 16, 16, label("clear_search"), () -> this.search.setValue("")
          )
       );
       this.clearSearch.icon = WaystoneBrowserScreen.Icon.CLOSE;
-      this.clearSearch.plain = true;
       this.previous = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
-         new WaystoneBrowserScreen.ActionButton(this.leftPos + this.imageWidth - 51, this.footerY + 4, 18, 18, label("previous"), () -> this.move(-this.rows))
+         new WaystoneBrowserScreen.ActionButton(this.leftPos + this.imageWidth - 60, this.footerY + 6, 24, 20, label("previous"), () -> this.move(-this.rows))
       );
       this.previous.icon = WaystoneBrowserScreen.Icon.PREVIOUS;
       this.next = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
-         new WaystoneBrowserScreen.ActionButton(this.leftPos + this.imageWidth - 28, this.footerY + 4, 18, 18, label("next"), () -> this.move(this.rows))
+         new WaystoneBrowserScreen.ActionButton(this.leftPos + this.imageWidth - 32, this.footerY + 6, 24, 20, label("next"), () -> this.move(this.rows))
       );
       this.next.icon = WaystoneBrowserScreen.Icon.NEXT;
       this.rebuildContent();
@@ -262,9 +263,9 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          String idx = this.dimensions.get(row + this.dimensionOffset);
          Component name = idx == null ? label("all_dimensions") : dimensionName(idx);
          WaystoneBrowserScreen.CategoryButton button = new WaystoneBrowserScreen.CategoryButton(
-            this.leftPos + 11,
-            this.bodyTop + 3 + row * 19,
-            this.sidebarWidth - 9,
+            this.leftPos + 4,
+            this.bodyTop + row * DIMENSION_HEIGHT,
+            this.categoryWidth(),
             idx,
             name,
             idx == null ? pageEntries.size() : counts.get(idx),
@@ -296,17 +297,18 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          }
       }
 
-      int rowWidth = this.mainWidth - 7;
+      int rowWidth = this.mainWidth - (this.filtered.size() > this.rows ? 10 : 0);
+      this.destinationWidth = rowWidth - 2 * (TOOL_WIDTH + 4);
 
       for (int row = 0; row < this.rows && row + this.offset < this.filtered.size(); row++) {
          IWaystone stone = this.stones.get(this.filtered.get(row + this.offset).id());
-         int y = this.listTop + row * 31;
-         this.addContent(new WaystoneBrowserScreen.DestinationButton(this.mainX, y, rowWidth - 39, stone));
+         int y = this.listTop + row * ROW_HEIGHT;
+         this.addContent(new WaystoneBrowserScreen.DestinationButton(this.mainX, y, this.destinationWidth, stone));
          WaystoneBrowserScreen.ActionButton star = new WaystoneBrowserScreen.ActionButton(
-            this.mainX + rowWidth - 36,
+            this.mainX + this.destinationWidth + 4,
             y,
-            20,
-            29,
+            TOOL_WIDTH,
+            ROW_FACE,
             label(this.favorites.contains(stone.getWaystoneUid()) ? "unfavorite" : "favorite"),
             () -> this.toggleFavorite(stone.getWaystoneUid())
          );
@@ -314,7 +316,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          star.gold = this.favorites.contains(stone.getWaystoneUid());
          this.addContent(star);
          WaystoneBrowserScreen.ActionButton more = new WaystoneBrowserScreen.ActionButton(
-            this.mainX + rowWidth - 13, y, 13, 29, label("more"), () -> this.openContext(stone, y)
+            this.mainX + rowWidth - TOOL_WIDTH, y, TOOL_WIDTH, ROW_FACE, label("more"), () -> this.openContext(stone, y)
          );
          more.icon = WaystoneBrowserScreen.Icon.MORE;
          this.addContent(more);
@@ -357,41 +359,32 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private void openContext(IWaystone stone, int rowY) {
       this.closeContext();
       this.contextStone = stone.getWaystoneUid();
-      this.menuHeight = this.mayForget(stone) ? 133 : 107;
-      this.menuX = this.leftPos + this.imageWidth - 128;
-      this.menuY = rowY + 29 + 2;
+      this.menuHeight = (this.mayForget(stone) ? 5 : 4) * OPTION_HEIGHT + 4;
+      this.menuX = this.leftPos + this.imageWidth - MENU_WIDTH - 8;
+      this.menuY = rowY + ROW_FACE + 2;
       if (this.menuY + this.menuHeight > this.footerY - 2) {
          this.menuY = rowY - this.menuHeight - 2;
       }
 
-      this.menuY = Math.max(this.bodyTop, this.menuY);
-      this.addOverlay(new ActionButton(this.menuX + 4, this.menuY + 4, 110, 21, label("edit"), () -> {
+      this.menuY = Mth.clamp(this.menuY, this.topPos + OreUiPaint.HEADER, this.footerY - this.menuHeight);
+      this.option(0, "edit", () -> {
          this.closeContext();
          WaystoneEditor.open(stone);
-      }));
+      });
       int index = WaystoneBrowserModel.indexOf(this.filtered, stone.getWaystoneUid());
-      WaystoneBrowserScreen.ActionButton top = new WaystoneBrowserScreen.ActionButton(
-         this.menuX + 4, this.menuY + 30, 110, 21, label("move_top"), () -> this.reorderToTop(stone)
-      );
-      top.active = index > 0;
-      this.addOverlay(top);
-      WaystoneBrowserScreen.ActionButton up = new WaystoneBrowserScreen.ActionButton(
-         this.menuX + 4, this.menuY + 56, 110, 21, label("move_up"), () -> this.reorder(stone, -1)
-      );
-      up.active = index > 0;
-      this.addOverlay(up);
-      WaystoneBrowserScreen.ActionButton down = new WaystoneBrowserScreen.ActionButton(
-         this.menuX + 4, this.menuY + 82, 110, 21, label("move_down"), () -> this.reorder(stone, 1)
-      );
-      down.active = index >= 0 && index + 1 < this.filtered.size();
-      this.addOverlay(down);
+      this.option(1, "move_top", () -> this.reorderToTop(stone)).active = index > 0;
+      this.option(2, "move_up", () -> this.reorder(stone, -1)).active = index > 0;
+      this.option(3, "move_down", () -> this.reorder(stone, 1)).active = index >= 0 && index + 1 < this.filtered.size();
       if (this.mayForget(stone)) {
-         WaystoneBrowserScreen.ActionButton forget = new WaystoneBrowserScreen.ActionButton(
-            this.menuX + 4, this.menuY + 108, 110, 21, label("forget_action"), () -> this.openDialog(WaystoneBrowserScreen.Dialog.FORGET, stone)
-         );
-         forget.red = true;
-         this.addOverlay(forget);
+         this.option(4, "forget_action", () -> this.openDialog(Dialog.FORGET, stone)).red = true;
       }
+   }
+
+   private ActionButton option(int index, String key, Runnable action) {
+      ActionButton button = new ActionButton(this.menuX + 2, this.menuY + 2 + index * OPTION_HEIGHT,
+            MENU_WIDTH - 4, OPTION_HEIGHT, label(key), action);
+      this.addOverlay(button);
+      return button;
    }
 
    private void reorder(IWaystone stone, int direction) {
@@ -421,7 +414,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
          int index = WaystoneBrowserModel.indexOf(this.filtered, id);
          if (index >= this.offset && index < this.offset + this.rows) {
-            this.openContext(stone, this.listTop + (index - this.offset) * 31);
+            this.openContext(stone, this.listTop + (index - this.offset) * ROW_HEIGHT);
             int shift = previousMenuY - this.menuY;
 
             for (AbstractWidget widget : this.overlay) {
@@ -448,20 +441,23 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
    private void buildDialog() {
       this.clearOverlay();
-      this.dialogWidth = Math.min(246, this.imageWidth - 24);
+      this.dialogWidth = Math.min(296, this.imageWidth - 24);
       int lines = this.font.split(this.dialogDescription(), this.dialogWidth - 24).size();
-      this.dialogHeight = 31 + lines * 12 + 10 + 23 + 12;
+      this.dialogHeight = Math.min(this.imageHeight - 8, OreUiPaint.HEADER + 24 + lines * 12 + OreUiPaint.FOOTER);
       this.dialogX = this.leftPos + (this.imageWidth - this.dialogWidth) / 2;
       this.dialogY = this.topPos + (this.imageHeight - this.dialogHeight) / 2;
 
-      int actionY = this.dialogY + this.dialogHeight - 35;
+      int actionY = this.dialogY + this.dialogHeight - OreUiPaint.FOOTER + 8;
       int buttonWidth = (this.dialogWidth - 28) / 2;
-      this.addOverlay(new WaystoneBrowserScreen.ActionButton(this.dialogX + 12, actionY, buttonWidth, 23, label("cancel"), this::closeDialog));
+      ActionButton close = new ActionButton(this.dialogX + this.dialogWidth - 25, this.dialogY + 2, 22, 22, label("close"), this::closeDialog);
+      close.icon = Icon.CLOSE;
+      this.addOverlay(close);
+      this.addOverlay(new WaystoneBrowserScreen.ActionButton(this.dialogX + 12, actionY, buttonWidth, 20, label("cancel"), this::closeDialog));
       this.confirm = new WaystoneBrowserScreen.ActionButton(
          this.dialogX + 16 + buttonWidth,
          actionY,
          buttonWidth,
-         23,
+         20,
          label("forget_action"),
          this::confirmDialog
       );
@@ -549,6 +545,12 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          if (key == 70 && hasControlDown()) {
             this.setFocused(this.search);
             return true;
+         } else if ((this.getFocused() == this.allTab || this.getFocused() == this.favoritesTab)
+               && (key == 262 || key == 263 || key == 268 || key == 269)) {
+            boolean favoritesPage = key == 269 || (key != 268 && !this.favoritesOnly);
+            this.changePage(favoritesPage);
+            this.setFocused(favoritesPage ? this.favoritesTab : this.allTab);
+            return true;
           } else if (!this.search.isFocused() && (key == 266 || key == 267)) {
              this.move(key == 266 ? -this.rows : this.rows);
              return true;
@@ -601,11 +603,11 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          if (amount != 0.0
             && y >= (double)this.bodyTop
             && y < (double)this.sidebarBottom
-            && x >= (double)(this.leftPos + 10)
-            && x < (double)(this.leftPos + this.imageWidth - 10)) {
+            && x >= this.leftPos + 1
+            && x < this.leftPos + this.imageWidth - 1) {
             this.locateSource = false;
             int step = amount > 0.0 ? -1 : 1;
-            if (x < (double)(this.mainX - 5)) {
+            if (x < this.mainX - 8) {
                this.dimensionOffset += step;
             } else if (y >= (double)this.listTop) {
                this.offset += step;
@@ -627,8 +629,9 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       if (this.sortGesture().active()) {
          return true;
       } else if (this.dialog == null && this.contextStone == null) {
+         if (this.search.isFocused() && !this.search.isMouseOver(x, y)) this.setFocused(null);
          if (button == 0 && y >= (double)this.bodyTop && y < (double)this.sidebarBottom) {
-            if (this.dimensions.size() > this.dimensionRows && x >= (double)(this.mainX - 12) && x < (double)(this.mainX - 6)) {
+            if (this.dimensions.size() > this.dimensionRows && x >= this.mainX - 16 && x < this.mainX - 10) {
                this.dragTarget = 1;
             } else if (this.filtered.size() > this.rows
                && x >= (double)(this.mainX + this.mainWidth - 6)
@@ -814,23 +817,27 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    }
 
    private boolean inDimensionList(double x, double y) {
-      return x >= (double)(this.leftPos + 11)
-         && x < (double)(this.leftPos + 11 + this.sidebarWidth - 9)
+      return x >= this.leftPos + 4
+         && x < this.leftPos + 4 + this.categoryWidth()
          && y >= (double)this.bodyTop
          && y < (double)this.sidebarBottom;
    }
 
+   private int categoryWidth() {
+      return this.sidebarWidth - (this.dimensions.size() > this.dimensionRows ? 16 : 8);
+   }
+
    private int dimensionDropGap(double y) {
-      int gap = this.dimensionOffset + (int)Math.floor((y - (double)this.bodyTop - 3.0 + 9.5) / 19.0);
+      int gap = this.dimensionOffset + (int)Math.floor((y - this.bodyTop + DIMENSION_HEIGHT / 2.0) / DIMENSION_HEIGHT);
       return Math.max(1, Math.min(gap, this.dimensions.size()));
    }
 
    private boolean inEntryList(double x, double y) {
-      return x >= (double)this.mainX && x < (double)(this.mainX + this.mainWidth - 46) && y >= (double)this.listTop && y < (double)this.listBottom;
+      return x >= this.mainX && x < this.mainX + this.destinationWidth && y >= this.listTop && y < this.listBottom;
    }
 
    private int dropGap(double y) {
-      return Math.max(0, Math.min(this.filtered.size(), this.offset + (int)Math.floor((y - (double)this.listTop + 15.5) / 31.0)));
+      return Mth.clamp(this.offset + (int)Math.floor((y - this.listTop + ROW_HEIGHT / 2.0) / ROW_HEIGHT), 0, this.filtered.size());
    }
 
    private WaystoneEntryGesture<?> sortGesture() {
@@ -922,10 +929,8 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       int visible = this.dragTarget == 1 ? this.dimensionRows : this.rows;
       int top = this.dragTarget == 1 ? this.bodyTop : this.listTop;
       int bottom = this.dragTarget == 1 ? this.sidebarBottom : this.listBottom;
-      int track = bottom - top;
-      int thumb = Math.max(14, track * visible / total);
-      double position = Math.max(0.0, Math.min(1.0, (y - (double)top - (double)thumb / 2.0) / (double)Math.max(1, track - thumb)));
-      int target = (int)Math.round(position * (double)Math.max(0, total - visible));
+      if (total <= visible) return;
+      int target = OreUiPaint.scrollOffset(y, top, bottom, total, visible);
       if (this.dragTarget == 1) {
          this.dimensionOffset = target;
       } else {
@@ -950,17 +955,20 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
    private void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
       this.updateSortGesture();
-      this.renderBackground(g);
-      super.render(g, mouseX, mouseY, partialTick);
+      g.fill(0, 0, this.width, this.height, OreUiPaint.SCRIM);
+      boolean behindOverlay = this.dialog != null || this.contextStone != null || this.minecraft.screen != this;
+      super.render(g, behindOverlay ? -1 : mouseX, behindOverlay ? -1 : mouseY, partialTick);
       this.renderEntryGesture(g);
       this.renderDimensionGesture(g);
       if (this.dialog != null || this.contextStone != null) {
+         g.flush();
          g.pose().pushPose();
          g.pose().translate(0.0F, 0.0F, 300.0F);
          if (this.dialog != null) {
             this.renderDialog(g);
          } else {
-            OreUiPaint.frame(g, this.menuX, this.menuY, 118, this.menuHeight, -12039862);
+            g.fill(this.menuX, this.menuY + 2, this.menuX + MENU_WIDTH, this.menuY + this.menuHeight + 2, OreUiPaint.BORDER);
+            OreUiPaint.frame(g, this.menuX, this.menuY, MENU_WIDTH, this.menuHeight, OreUiPaint.SURFACE);
          }
 
          for (AbstractWidget widget : this.overlay) {
@@ -973,8 +981,10 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       if (this.toast != null && System.currentTimeMillis() < this.toastUntil) {
          g.pose().pushPose();
          g.pose().translate(0.0F, 0.0F, 500.0F);
-         g.fill(this.leftPos + 8, this.footerY - 18, this.leftPos + this.imageWidth - 8, this.footerY, -11326677);
-         OreUiPaint.text(g, this.font, this.toast, this.leftPos + 13, this.footerY - 13, this.imageWidth - 26, 16758711, 0.7777778F);
+         int toastWidth = Math.min(this.imageWidth - 16, this.font.width(this.toast) + 24);
+         int toastX = this.leftPos + (this.imageWidth - toastWidth) / 2;
+         OreUiPaint.frame(g, toastX, this.footerY - 28, toastWidth, 24, OreUiPaint.SHADOW);
+         OreUiPaint.centered(g, this.font, this.toast, toastX + 8, this.footerY - 20, toastWidth - 16, OreUiPaint.WARNING, 1);
          g.pose().popPose();
       }
    }
@@ -987,7 +997,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
                   WaystoneBrowserScreen.DestinationButton destination = (WaystoneBrowserScreen.DestinationButton)widget;
                   if (destination.stone.getWaystoneUid().equals(this.entryGesture.id())) {
                      int progress = Math.round((float)widget.getWidth() * this.entryGesture.progress(Util.getMillis()));
-                     g.fill(widget.getX(), widget.getY() + 29 - 3, widget.getX() + progress, widget.getY() + 29 - 1, -5388824);
+                     g.fill(widget.getX(), widget.getY() + ROW_FACE - 3, widget.getX() + progress, widget.getY() + ROW_FACE - 1, OreUiPaint.BLUE);
                   }
                }
             }
@@ -998,17 +1008,17 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
                g.pose().translate(0.0F, 0.0F, 250.0F);
                boolean inside = this.inEntryList(this.entryGesture.x(), this.entryGesture.y());
                if (inside) {
-                  int lineY = Math.max(this.listTop, Math.min(this.listBottom - 2, this.listTop + (this.dropGap(this.entryGesture.y()) - this.offset) * 31 - 1));
-                  g.fill(this.mainX, lineY, this.mainX + this.mainWidth - 46, lineY + 2, -5388824);
+                  int lineY = Mth.clamp(this.listTop + (this.dropGap(this.entryGesture.y()) - this.offset) * ROW_HEIGHT - 2, this.listTop, this.listBottom - 2);
+                  g.fill(this.mainX, lineY, this.mainX + this.destinationWidth, lineY + 2, OreUiPaint.BLUE);
                }
 
-               int x = this.mainX + 3;
-               int y = Math.max(this.listTop + 2, Math.min(this.listBottom - 29 - 2, (int)this.entryGesture.y() - 14));
-               OreUiPaint.frame(g, x, y, this.mainWidth - 52, 29, inside ? -5388824 : -12039862);
-               OreUiPaint.text(g, this.font, waystoneName(stone), x + 7, y + 5, this.mainWidth - 66, inside ? 1583940 : 15790320, 1.0F);
-               OreUiPaint.text(
-                  g, this.font, label(inside ? "drop_to_move" : "drop_cancel"), x + 7, y + 18, this.mainWidth - 66, inside ? 4676472 : 11645621, 0.7777778F
-               );
+               int x = this.mainX + 4;
+               int y = Mth.clamp((int)this.entryGesture.y() - ROW_FACE / 2, this.listTop, this.listBottom - ROW_FACE);
+               OreUiPaint.button(g, x, y, this.destinationWidth, ROW_FACE, inside, true, false, true);
+               WaystoneIcons.draw(g, WaystoneIcons.resolve(stone), x + 8, y + 7, 16);
+               OreUiPaint.text(g, this.font, waystoneName(stone), x + 32, y + 5, this.destinationWidth - 40, inside ? OreUiPaint.INK : OreUiPaint.TEXT, 1);
+               OreUiPaint.text(g, this.font, label(inside ? "drop_to_move" : "drop_cancel"), x + 32, y + 17,
+                     this.destinationWidth - 40, inside ? OreUiPaint.SECONDARY_INK : OreUiPaint.MUTED, 1);
                g.pose().popPose();
             }
          }
@@ -1018,20 +1028,20 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private void renderDimensionGesture(GuiGraphics g) {
       if (this.dimensionGesture.active()) {
          if (this.dimensionGesture.dragging()) {
-            int x = this.leftPos + 11;
-            int width = this.sidebarWidth - 9;
+            int x = this.leftPos + 4;
+            int width = this.categoryWidth();
             boolean inside = this.inDimensionList(this.dimensionGesture.x(), this.dimensionGesture.y());
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 250.0F);
             if (inside) {
                int gap = this.dimensionDropGap(this.dimensionGesture.y());
-               int lineY = Mth.clamp(this.bodyTop + 2 + (gap - this.dimensionOffset) * 19, this.bodyTop, this.sidebarBottom - 2);
-               g.fill(x, lineY, x + width, lineY + 2, -5388824);
+               int lineY = Mth.clamp(this.bodyTop + (gap - this.dimensionOffset) * DIMENSION_HEIGHT, this.bodyTop, this.sidebarBottom - 2);
+               g.fill(x, lineY, x + width, lineY + 2, OreUiPaint.BLUE);
             }
 
-            int y = Mth.clamp((int)this.dimensionGesture.y() - 9, this.bodyTop + 2, this.sidebarBottom - 20);
-            OreUiPaint.frame(g, x + 2, y, width - 4, 18, inside ? -5388824 : -12039862);
-            OreUiPaint.text(g, this.font, dimensionName(this.dimensionGesture.id()), x + 6, y + 5, width - 12, inside ? 1583940 : 15790320, 0.8888889F);
+            int y = Mth.clamp((int)this.dimensionGesture.y() - DIMENSION_HEIGHT / 2, this.bodyTop, this.sidebarBottom - DIMENSION_HEIGHT);
+            OreUiPaint.button(g, x, y, width, DIMENSION_HEIGHT, inside, true, false, true);
+            OreUiPaint.text(g, this.font, dimensionName(this.dimensionGesture.id()), x + 6, y + 7, width - 12, inside ? OreUiPaint.INK : OreUiPaint.TEXT, 1);
             g.pose().popPose();
          } else {
             for (AbstractWidget widget : this.content) {
@@ -1047,29 +1057,8 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    }
 
    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-      g.fill(this.leftPos, this.topPos + 3, this.leftPos + this.imageWidth, this.topPos + this.imageHeight + 3, -14803425);
-      OreUiPaint.frame(g, this.leftPos, this.topPos, this.imageWidth, this.imageHeight, -13553101);
-      g.fill(this.leftPos + 2, this.topPos + 2, this.leftPos + this.imageWidth - 2, this.topPos + 25, -12039862);
-      g.fill(this.leftPos + 2, this.footerY, this.leftPos + this.imageWidth - 2, this.topPos + this.imageHeight - 2, -12039862);
-      g.fill(this.leftPos + 2, this.footerY, this.leftPos + this.imageWidth - 2, this.footerY + 1, -9605778);
-      OreUiPaint.centered(g, this.font, label("title"), this.leftPos + 30, this.topPos + 9, this.imageWidth - 60, 15790320, 1.1111112F);
-      g.fill(this.leftPos + 10, this.bodyTop, this.mainX - 7, this.sidebarBottom, -14408667);
-      g.fill(this.mainX, this.bodyTop, this.mainX + this.mainWidth, this.bodyTop + 20, -14803425);
-      g.fill(this.mainX + 1, this.bodyTop + 2, this.mainX + this.mainWidth - 1, this.bodyTop + 19, -13553101);
-      if (this.search.isFocused() && this.dialog == null) {
-         g.renderOutline(this.mainX - 1, this.bodyTop - 1, this.mainWidth + 2, 22, -986896);
-      }
-
-      int sx = this.mainX + 5;
-      int sy = this.bodyTop + 6;
-      g.renderOutline(sx, sy, 6, 6, -3092012);
-      g.fill(sx + 5, sy + 5, sx + 8, sy + 7, -3092012);
-      if (this.search.getValue().isEmpty()) {
-         // A borderless EditBox can gain focus immediately. Leave room for its blinking caret.
-         int caretSpace = this.font.width("_") + 2;
-         OreUiPaint.text(g, this.font, this.search.getMessage(), this.search.getX() + caretSpace,
-            this.search.getY(), this.search.getWidth() - caretSpace, OreUiPaint.MUTED, 1.0F);
-      }
+      OreUiPaint.panel(g, font, label("title"), leftPos, topPos, imageWidth, imageHeight, FOOTER);
+      g.fill(leftPos + 1, bodyTop - 8, mainX - 8, footerY, OreUiPaint.SHADOW);
       if (this.filtered.isEmpty()) {
          Component message = label(!this.query.isBlank() ? "no_results" : (this.favoritesOnly ? "no_favorites" : "no_waystones"));
          List<FormattedCharSequence> lines = this.font.split(message, this.mainWidth - 26);
@@ -1083,9 +1072,9 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
       int first = this.filtered.isEmpty() ? 0 : this.offset + 1;
       Component range = label("range", first, Math.min(this.filtered.size(), this.offset + this.rows), this.filtered.size());
-      int rangeWidth = OreUiPaint.textWidth(this.font, range, 0.7777778F);
-      int rangeX = this.previous.getX() - 6 - rangeWidth;
-      OreUiPaint.text(g, this.font, range, rangeX, this.footerY + 10, rangeWidth, 11645621, 0.7777778F);
+      int rangeWidth = font.width(range);
+      int rangeX = this.previous.getX() - 8 - rangeWidth;
+      OreUiPaint.text(g, font, range, rangeX, footerY + 12, rangeWidth, OreUiPaint.MUTED, 1);
       IWaystone source = this.menu.getWaystoneFrom();
       Component location = source == null ? label("choose") : label("from", waystoneName(source));
       WaystoneEntryGesture<?> gesture = this.sortGesture();
@@ -1100,46 +1089,24 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          }
       }
 
-      int locationX = this.leftPos + 11;
-      OreUiPaint.text(g, this.font, location, locationX, this.footerY + 10, Math.max(0, rangeX - locationX - 8), 11645621, 0.7777778F);
-      this.scrollbar(g, this.mainX - 12, this.bodyTop, this.sidebarBottom, this.dimensions.size(), this.dimensionRows, this.dimensionOffset);
-      this.scrollbar(g, this.mainX + this.mainWidth - 6, this.listTop, this.listBottom, this.filtered.size(), this.rows, this.offset);
+      int locationX = leftPos + 12;
+      OreUiPaint.text(g, font, location, locationX, footerY + 12, rangeX - locationX - 8, OreUiPaint.MUTED, 1);
+      OreUiPaint.scrollbar(g, mainX - 16, bodyTop, sidebarBottom, dimensions.size(), dimensionRows, dimensionOffset);
+      OreUiPaint.scrollbar(g, mainX + mainWidth - 6, listTop, listBottom, filtered.size(), rows, offset);
    }
 
    private void renderDialog(GuiGraphics g) {
-      g.fill(this.leftPos + 1, this.topPos + 1, this.leftPos + this.imageWidth - 1, this.topPos + this.imageHeight - 1, -1728053248);
-      OreUiPaint.frame(g, this.dialogX, this.dialogY, this.dialogWidth, this.dialogHeight, -12039862);
-      OreUiPaint.text(
-         g,
-         this.font,
-         label("forget_title"),
-         this.dialogX + 12,
-         this.dialogY + 12,
-         this.dialogWidth - 24,
-         15790320,
-         1.0F
-      );
-      int y = this.dialogY + 31;
-
-      for (FormattedCharSequence line : this.font.split(this.dialogDescription(), this.dialogWidth - 24)) {
-         g.drawString(this.font, line, this.dialogX + 12, y, 11645621, false);
+      g.fill(0, 0, width, height, OreUiPaint.SCRIM);
+      OreUiPaint.panel(g, font, label("forget_title"), dialogX, dialogY, dialogWidth, dialogHeight, OreUiPaint.FOOTER);
+      int y = dialogY + OreUiPaint.HEADER + 12;
+      for (FormattedCharSequence line : font.split(dialogDescription(), dialogWidth - 24)) {
+         if (y + font.lineHeight >= dialogY + dialogHeight - OreUiPaint.FOOTER) break;
+         g.drawString(font, line, dialogX + 12, y, OreUiPaint.TEXT, false);
          y += 12;
       }
-
    }
 
    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-   }
-
-   private void scrollbar(GuiGraphics g, int x, int top, int bottom, int total, int visible, int first) {
-      if (total > visible) {
-         int height = bottom - top;
-         int thumb = Math.max(14, height * visible / total);
-         int y = top + (height - thumb) * first / (total - visible);
-         g.fill(x, top, x + 6, bottom, -14803425);
-         g.fill(x + 2, top, x + 4, bottom, -12039862);
-         OreUiPaint.frame(g, x, y, 6, thumb, -3092012);
-      }
    }
 
    public static Component waystoneName(IWaystone stone) {
@@ -1183,7 +1150,6 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private class ActionButton extends Button {
       boolean selected;
       boolean pressed;
-      boolean plain;
       boolean gold;
       boolean red;
       WaystoneBrowserScreen.Icon icon = WaystoneBrowserScreen.Icon.NONE;
@@ -1204,52 +1170,36 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       }
 
       public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-         boolean hover = this.isHoveredOrFocused()
-            && (
-               WaystoneBrowserScreen.this.dialog == null && WaystoneBrowserScreen.this.contextStone == null
-                  || WaystoneBrowserScreen.this.overlay.contains(this)
-            );
-         if (!this.plain) {
-            OreUiPaint.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.selected, hover, this.pressed, this.active);
-         } else if (hover) {
-            g.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), -10987430);
+         boolean hover = highlighted();
+         if (icon == Icon.CLOSE) {
+            OreUiPaint.close(g, getX(), getY(), width, height, hover);
+            return;
          }
-
-         int color = !this.active
-            ? 8224384
-            : (
-               this.gold
-                  ? 16769397
-                  : (
-                     this.red
-                        ? 16030619
-                        : (
-                           this.selected
-                              ? 1583940
-                              : (this.icon != WaystoneBrowserScreen.Icon.STAR && this.icon != WaystoneBrowserScreen.Icon.MORE ? 15790320 : 11645621)
-                        )
-                  )
-            );
-         int shift = this.pressed && this.active ? 2 : 0;
-         if (this.icon == WaystoneBrowserScreen.Icon.NONE) {
-            float scale = this.getHeight() < 21 ? 0.8888889F : 1.0F;
-            OreUiPaint.centered(
-               g,
-               WaystoneBrowserScreen.this.font,
-               this.getMessage(),
-               this.getX() + 4,
-               this.getY() + (this.getHeight() - (int)(9.0F * scale)) / 2 - 1 + shift,
-               this.getWidth() - 8,
-               color,
-               scale
-            );
+         int color = selected ? OreUiPaint.INK : OreUiPaint.TEXT;
+         if (gold) color = OreUiPaint.GOLD;
+         if (red) color = OreUiPaint.WARNING;
+         if (!active) color = OreUiPaint.MUTED;
+         if (contextStone != null && overlay.contains(this)) {
+            if (hover) {
+               g.fill(getX(), getY(), getX() + width, getY() + height, OreUiPaint.HOVER);
+               g.renderOutline(getX(), getY(), width, height, OreUiPaint.TEXT);
+            }
+            OreUiPaint.text(g, font, getMessage(), getX() + 8, getY() + 7, width - 16, color, 1);
+            return;
+         }
+         int shift = pressed && active ? 2 : 0;
+         OreUiPaint.button(g, getX(), getY(), width, height, selected, hover, pressed, active);
+         if (icon == Icon.NONE) {
+            OreUiPaint.centered(g, font, getMessage(), getX() + 4, getY() + (height - 10) / 2 + shift, width - 8, color, 1);
+            if (selected) g.fill(getX() + 1, getY() + height - 3, getX() + width - 1, getY() + height - 1, OreUiPaint.INK);
          } else {
-            this.renderIcon(g, color, shift);
+            renderIcon(g, color, shift);
          }
+      }
 
-         if (this.isFocused() && WaystoneBrowserScreen.this.dialog == null && WaystoneBrowserScreen.this.contextStone == null) {
-            g.renderOutline(this.getX() - 1, this.getY() - 1, this.getWidth() + 2, this.getHeight() + 2, -986896);
-         }
+      boolean highlighted() {
+         return active && minecraft.screen == WaystoneBrowserScreen.this && (isHovered() || isFocused() && minecraft.getLastInputType().isKeyboard())
+               && (dialog == null && contextStone == null || overlay.contains(this));
       }
 
       private void renderIcon(GuiGraphics g, int color, int shift) {
@@ -1261,11 +1211,6 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          } else if (this.icon == WaystoneBrowserScreen.Icon.MORE) {
             for (int i = -1; i <= 1; i++) {
                g.fill(cx - 1, cy + i * 4 - 1, cx + 1, cy + i * 4 + 1, c);
-            }
-         } else if (this.icon == WaystoneBrowserScreen.Icon.CLOSE) {
-            for (int i = -3; i <= 3; i++) {
-               g.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, c);
-               g.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, c);
             }
          } else {
             for (int i = 0; i <= 3; i++) {
@@ -1282,7 +1227,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       private final int count;
 
       CategoryButton(int x, int y, int width, String id, Component name, int count, boolean selected, Runnable action) {
-         super(x, y, width, 18, name, action);
+         super(x, y, width, DIMENSION_HEIGHT - 2, name, action);
          this.id = id;
          this.selected = selected;
          this.count = count;
@@ -1290,32 +1235,21 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
       @Override
       public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-         boolean hover = this.isHoveredOrFocused() && WaystoneBrowserScreen.this.dialog == null && WaystoneBrowserScreen.this.contextStone == null;
-         boolean held = this.pressed || this.id != null && this.id.equals(WaystoneBrowserScreen.this.dimensionGesture.id());
-         OreUiPaint.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.selected, hover, held, true);
-         Component amount = Component.literal(Integer.toString(this.count));
-         int countWidth = OreUiPaint.textWidth(WaystoneBrowserScreen.this.font, amount, 0.7777778F);
-         int shift = held ? 2 : 0;
-         OreUiPaint.text(
-            g,
-            WaystoneBrowserScreen.this.font,
-            this.getMessage(),
-            this.getX() + 4,
-            this.getY() + 5 + shift,
-            this.getWidth() - countWidth - 13,
-            this.selected ? 1583940 : 15790320,
-            0.8888889F
-         );
-         OreUiPaint.text(
-            g,
-            WaystoneBrowserScreen.this.font,
-            amount,
-            this.getX() + this.getWidth() - countWidth - 4,
-            this.getY() + 6 + shift,
-            countWidth,
-            this.selected ? 4676472 : 11645621,
-            0.7777778F
-         );
+         boolean hover = highlighted();
+         boolean held = pressed || id != null && id.equals(dimensionGesture.id());
+         if (selected || hover || held) {
+            g.fill(getX(), getY(), getX() + width, getY() + height, selected ? OreUiPaint.SELECTED : OreUiPaint.SURFACE);
+            if (selected) g.fill(getX(), getY(), getX() + 3, getY() + height, OreUiPaint.SELECTED_EDGE);
+            if (hover) g.renderOutline(getX(), getY(), width, height, OreUiPaint.TEXT);
+         }
+         Component amount = Component.literal(Integer.toString(count));
+         int countWidth = font.width(amount);
+         int textY = getY() + 7 + (held ? 1 : 0);
+         int available = width - countWidth - 16;
+         OreUiPaint.text(g, font, getMessage(), getX() + 6, textY, available, selected ? OreUiPaint.INK : OreUiPaint.TEXT, 1);
+         OreUiPaint.text(g, font, amount, getX() + width - countWidth - 6, textY, countWidth,
+               selected ? OreUiPaint.SECONDARY_INK : OreUiPaint.MUTED, 1);
+         if (hover && font.width(getMessage()) > available) setTooltipForNextRenderPass(getMessage());
       }
    }
 
@@ -1330,7 +1264,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
             x,
             y,
             width,
-            29,
+            ROW_FACE,
             WaystoneBrowserScreen.waystoneName(stone),
             () -> {
                if (!WaystoneBrowserScreen.this.selectionSent
@@ -1369,59 +1303,28 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
       @Override
       public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-         boolean hover = this.isHoveredOrFocused() && WaystoneBrowserScreen.this.dialog == null && WaystoneBrowserScreen.this.contextStone == null;
-         boolean held = this.stone.getWaystoneUid().equals(WaystoneBrowserScreen.this.entryGesture.id());
-         OreUiPaint.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.current, hover, held, this.active || this.current);
-         int shift = held && this.active ? 2 : 0;
-         WaystoneIcons.draw(g, WaystoneIcons.resolve(this.stone), this.getX() + 6, this.getY() + (this.getHeight() - 16) / 2 + shift, 16);
-         OreUiPaint.text(
-            g,
-            WaystoneBrowserScreen.this.font,
-            WaystoneBrowserScreen.waystoneName(this.stone),
-            this.getX() + 27,
-            this.getY() + 4 + shift,
-            this.getWidth() - 34,
-            this.current ? 1583940 : (!this.active ? 11645621 : (this.stone.isGlobal() ? 16769397 : 15790320)),
-            1.0F
-         );
-         int feeWidth = Math.min(OreUiPaint.textWidth(WaystoneBrowserScreen.this.font, this.status, 0.7777778F), (this.getWidth() - 14) * 46 / 100);
-         int feeX = this.getX() + this.getWidth() - 7 - feeWidth;
-         BlockPos pos = this.stone.getPos();
-         String place = WaystoneBrowserScreen.this.dimension == null
-            ? WaystoneBrowserScreen.dimensionName(this.stone.getDimension().location().toString()).getString() + " · "
-            : "";
-         Component detail = Component.literal(place + pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
-         OreUiPaint.text(
-            g,
-            WaystoneBrowserScreen.this.font,
-            detail,
-            this.getX() + 27,
-            this.getY() + 17 + shift,
-            Math.max(0, feeX - this.getX() - 34),
-            this.current ? 4676472 : 11645621,
-            0.7777778F
-         );
-         OreUiPaint.text(
-            g,
-            WaystoneBrowserScreen.this.font,
-            this.status,
-            feeX,
-            this.getY() + 17 + shift,
-            feeWidth,
-            this.current
-               ? 4676472
-               : (
-                  this.active
-                     ? 11851252
-                     : (
-                        this.cost > WaystoneBrowserScreen.this.minecraft.player.experienceLevel
-                              && !WaystoneBrowserScreen.this.minecraft.player.getAbilities().instabuild
-                           ? 16018797
-                           : 11645621
-                     )
-               ),
-            0.7777778F
-         );
+         boolean held = stone.getWaystoneUid().equals(entryGesture.id());
+         OreUiPaint.button(g, getX(), getY(), width, height, current, highlighted(), held, active || current);
+         int top = getY() + (held && (active || current) ? 2 : 0);
+         WaystoneIcons.draw(g, WaystoneIcons.resolve(stone), getX() + 8, top + 7, 16);
+         int feeWidth = Math.min(font.width(status), (width - 40) * 2 / 5);
+         int feeX = getX() + width - 8 - feeWidth;
+         int textWidth = width - 48 - feeWidth;
+         int textColor = stone.isGlobal() ? OreUiPaint.GOLD : OreUiPaint.TEXT;
+         if (!active) textColor = current ? OreUiPaint.INK : OreUiPaint.MUTED;
+         BlockPos pos = stone.getPos();
+         Component detail = dimension == null ? location(stone) : Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
+         OreUiPaint.text(g, font, getMessage(), getX() + 32, top + 5, textWidth, textColor, 1);
+         OreUiPaint.text(g, font, detail, getX() + 32, top + 17, textWidth,
+               current ? OreUiPaint.SECONDARY_INK : OreUiPaint.MUTED, 1);
+         int feeColor = active ? OreUiPaint.BLUE : OreUiPaint.MUTED;
+         if (current) feeColor = OreUiPaint.SECONDARY_INK;
+         else if (cost > minecraft.player.experienceLevel && !minecraft.player.getAbilities().instabuild) feeColor = OreUiPaint.WARNING;
+         OreUiPaint.text(g, font, status, feeX, top + 11, feeWidth, feeColor, 1);
+         if (isHovered() && !entryGesture.active() && (font.width(getMessage()) > textWidth
+               || font.width(detail) > textWidth || font.width(status) > feeWidth)) {
+            setTooltipForNextRenderPass(getMessage().copy().append("\n").append(location(stone)).append("\n").append(status));
+         }
       }
    }
 
