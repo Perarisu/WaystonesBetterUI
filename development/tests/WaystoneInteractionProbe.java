@@ -922,10 +922,19 @@ public final class WaystoneInteractionProbe {
     }
 
     private static void screenshot(String name) throws Exception {
-        // Wait for first-join recipe notifications to clear naturally. Keep a still-visible toast in the screenshot.
-        long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+        // Starter items can trigger recipe and advancement notifications several ticks after joining.
+        if (name.equals("waystone-list") && on(client, () -> (boolean) invoke(
+                invoke(type("net.minecraftforge.fml.ModList"), "get"), "isLoaded", "advancementplaques"))) {
+            Thread.sleep(4000);
+        }
+        long limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(32);
         while (on(client, () -> {
             Object toasts = invoke(client, "m_91300_");
+            if (toasts.getClass().getName().equals("com.anthonyhilyard.advancementplaques.ui.ToastComponentWrapper")) {
+                if (!((Collection<?>) field(toasts, "advancementToastsQueue")).isEmpty()) return true;
+                for (Object plaque : (Object[]) field(toasts, "plaques")) if (plaque != null) return true;
+                toasts = field(toasts, "wrapped");
+            }
             return !((Collection<?>) field(toasts, "f_94915_")).isEmpty()
                 || !((Collection<?>) field(toasts, "f_94916_")).isEmpty();
         }) && System.nanoTime() < limit) Thread.sleep(250);

@@ -6,9 +6,11 @@ game directory, configurations, world and user data are never used as the client
 """
 
 import argparse
+from collections import Counter
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -143,13 +145,20 @@ def main():
             code = proc.wait()
     text = base.read(log)
     events = dict(line.split('\t', 1) for line in base.read(game / 'evidence/events.tsv').splitlines())
-    addon_errors = [line for line in text.splitlines()
-                    if ('/ERROR]' in line or '/FATAL]' in line or line.lstrip().startswith('at '))
-                    and ('waystones_better_ui' in line.lower() or 'io.github.perarisu.waystonesbetterui.' in line.lower())]
+    # A world-data dump can list the mod as an enabled data pack in a different mod's error.
+    errors = [line for line in text.splitlines() if '/ERROR]' in line or '/FATAL]' in line]
+    error_sources = Counter()
+    for line in errors:
+        match = re.search(r'/(?:ERROR|FATAL)\] \[([^/\]]+)', line)
+        error_sources[match[1] if match else 'unknown'] += 1
+    addon_errors = [line for line in errors if 'waystones_better_ui' in line.replace('"mod:waystones_better_ui"', '')
+                    or 'io.github.perarisu.waystonesbetterui.' in line]
+    addon_errors.extend(line for line in text.splitlines() if line.lstrip().startswith('at ')
+                        and 'io.github.perarisu.waystonesbetterui.' in line)
     report = {'forge': '1.20.1-47.4.28', 'java': java_version, 'language': opts.language, 'baseline': opts.baseline,
               'resolution': resolution, 'requested_gui_scale': gui_scale, 'inventory_return': opts.inventory_return,
               'log_counts': {level: text.count('/' + level + ']') for level in ['WARN', 'ERROR', 'FATAL']},
-              'addon_error_lines': addon_errors,
+              'error_sources': dict(error_sources.most_common()), 'addon_error_lines': addon_errors,
               'addon_sha256': base.sha256(opts.addon), 'mod_count': len(list(mods.glob('*.jar'))), 'excluded': excluded,
               'world': 'fresh isolated flat development world', 'integrated_server_started': 'Starting integrated minecraft server' in text,
               'client_joined': started, 'server_saved': 'Saving chunks for level' in text, 'exit': code,
@@ -161,6 +170,7 @@ def main():
     if opts.inventory_return:
         report['passed'] = report['passed'] and all('inventory_' + side + '_' + action in events
                                                    for side in ('client', 'server') for action in ('cancel', 'confirm'))
+        report['passed'] = report['passed'] and 'restricted_visitor' in events and 'restricted_owner' in events
     if opts.diorama:
         report['diorama'] = {'jar': opts.diorama.name, 'sha256': base.sha256(opts.diorama)}
         if opts.pack_mods:
