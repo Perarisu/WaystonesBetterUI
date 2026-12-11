@@ -1,0 +1,69 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = mod_group
+version = mod_version
+base.archivesName = "waystones-better-ui-forge-${minecraft_version}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+
+    runs {
+        configureEach {
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+            workingDirectory project.file('development/run-client')
+        }
+        server {
+            workingDirectory project.file('development/run-server')
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = uri('https://api.modrinth.com/maven')
+        content { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation fg.deobf("maven.modrinth:waystones:${waystones_modrinth_version}") // 14.1.21 Forge
+    implementation fg.deobf("maven.modrinth:balm:${balm_modrinth_version}") // 7.3.44 Forge
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+tasks.named('processResources') {
+    inputs.property 'modVersion', mod_version
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/mods.toml') {
+        filter(org.apache.tools.ant.filters.ReplaceTokens, tokens: [MOD_VERSION: mod_version])
+    }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar') {
+    from('LICENSE') { into 'META-INF' }
+    finalizedBy 'reobfJar'
+}

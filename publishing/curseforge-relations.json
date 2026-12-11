@@ -1,0 +1,12 @@
+{
+  "relations": {
+    "projects": [
+      { "slug": "waystones",       "projectID": "245755",  "type": "requiredDependency" },
+      { "slug": "balm",            "projectID": "531761",  "type": "requiredDependency" },
+      { "slug": "diorama",         "projectID": "1748961", "type": "optionalDependency" },
+      { "slug": "xaeros-world-map", "projectID": "317780",  "type": "optionalDependency" },
+      { "slug": "journeymap",      "projectID": "32274",   "type": "optionalDependency" },
+      { "slug": "ftb-chunks-forge", "projectID": "314906",  "type": "optionalDependency" }
+    ]
+  }
+}
