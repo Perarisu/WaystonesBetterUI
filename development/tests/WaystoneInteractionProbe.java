@@ -46,6 +46,9 @@ public final class WaystoneInteractionProbe {
                 player = field(client, "f_91074_");
                 server = invoke(client, "m_91092_");
                 require(player != null && server != null, "joined integrated server");
+                Object window = invoke(client, "m_91268_");
+                record("gui_scale", invoke(window, "m_85449_"));
+                record("gui_size", invoke(window, "m_85445_") + "x" + invoke(window, "m_85446_"));
                 return null;
             });
             UUID uuid = (UUID) on(client, () -> invoke(player, "m_20148_"));
@@ -105,6 +108,7 @@ public final class WaystoneInteractionProbe {
         openAndTravel(0, 26, "Amber Camp", "Pine Ridge", "Pine", "waystone");
         on(server, () -> { moveByStone(42); return null; });
         openAndTravel(42, 55, "Violet Dock", "Coral Gate", "Coral", "sharestone");
+        if (Files.exists(Path.of("test-inventory-return"))) testInventoryReturn();
     }
 
     private static void setupStones() throws Exception {
@@ -183,6 +187,7 @@ public final class WaystoneInteractionProbe {
         require(before.size() >= 2 && before.contains(destination), "unfiltered routes " + before);
         record(label + "_original_rows", before);
         screenshot(label + "-list");
+        if (label.equals("waystone")) testFavorites(initial, before, destination);
         Object screen = label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))
                 ? testListEditor(initial, from, source) : initial;
         Object box = on(client, () -> field(screen, "search"));
@@ -213,6 +218,33 @@ public final class WaystoneInteractionProbe {
     }
 
     private static Object activeScreen() throws Exception { return field(client, "f_91080_"); }
+
+    private static void testFavorites(Object screen, List<String> original, String destination) throws Exception {
+        on(client, () -> {
+            require(((Collection<?>) field(screen, "favorites")).isEmpty(), "fresh profile favorites");
+            click(screen, labeled(screen, "favorite", original.indexOf(destination)));
+            click(screen, field(screen, "favoritesTab"));
+            checkEqual(List.of(destination), visibleDestinations(screen), "only the starred destination");
+            return null;
+        });
+        screenshot("waystone-favorites");
+        on(client, () -> {
+            click(screen, field(screen, "allTab"));
+            checkEqual(original, visibleDestinations(screen), "all destinations after favorites");
+            click(screen, labeled(screen, "unfavorite"));
+            require(((Collection<?>) field(screen, "favorites")).isEmpty(), "unstarred destination");
+            click(screen, field(screen, "favoritesTab"));
+            require(visibleDestinations(screen).isEmpty(), "empty favorites after unstar");
+            return null;
+        });
+        screenshot("waystone-favorites-empty");
+        on(client, () -> {
+            click(screen, field(screen, "allTab"));
+            checkEqual(original, visibleDestinations(screen), "restore original list after unstar");
+            return null;
+        });
+        record("list_favorites", destination + " starred, favorites only, all, unstar, empty favorites, all restored");
+    }
 
     private static String serverName(int x) throws Exception {
         Object tile = invoke(invoke(server, "m_129783_"), "m_7702_", pos(x));
@@ -285,21 +317,76 @@ public final class WaystoneInteractionProbe {
         return reopened;
     }
 
+    private static void pressBinding(Object mapping) throws Exception {
+        int key = (int) invoke(field(mapping, "f_90816_"), "m_84873_");
+        int scan = (int) invoke(type("org.lwjgl.glfw.GLFW"), "glfwGetKeyScancode", key);
+        long handle = (long) invoke(invoke(client, "m_91268_"), "m_85439_");
+        Object keyboard = field(client, "f_91068_");
+        Method dispatch = type(MC + "client.KeyboardHandler").getDeclaredMethod("m_90893_",
+                long.class, int.class, int.class, int.class, int.class);
+        dispatch.setAccessible(true);
+        dispatch.invoke(keyboard, handle, key, scan, 1, 0);
+        dispatch.invoke(keyboard, handle, key, scan, 0, 0);
+    }
+
+    private static void testInventoryReturn() throws Exception {
+        UUID id = on(server, () -> {
+            command("gamemode survival @a");
+            moveByStone(33);
+            Object near = invoke(type(WS + "core.PlayerWaystoneManager"), "getInventoryButtonWaystone", serverPlayer);
+            require(near != null, "inventoryButton = NEAREST in the isolated waystones-common.toml");
+            checkEqual("Pine Ridge", invoke(near, "getName"), "nearest waystone on server");
+            return (UUID) invoke(near, "getWaystoneUid");
+        });
+        await("survival player within range of Pine Ridge", client, () -> !(boolean) invoke(player, "m_7500_")
+                && Math.abs((double) invoke(player, "m_20185_") - 33.5) < 1);
+        for (String action : List.of("cancel", "confirm")) {
+            on(client, () -> {
+                require(activeScreen() == null, "free player input before opening inventory");
+                Object mode = invoke(invoke(type(WS + "config.WaystonesConfig"), "getActive"), "getInventoryButtonMode");
+                require((boolean) invoke(mode, "isReturnToNearest"), "client NEAREST mode");
+                pressBinding(field(field(client, "f_91066_"), "f_92092_"));
+                return null;
+            });
+            await("visible Waystones inventory button", client, () -> {
+                if (!type(MC + "client.gui.screens.inventory.InventoryScreen").isInstance(activeScreen())) return false;
+                Object warp = field(type(WS + "client.InventoryButtonGuiHandler"), "warpButton");
+                return warp != null && children(activeScreen()).contains(warp) && (boolean) field(warp, "f_93624_")
+                        && (int) invoke(warp, "m_252754_") > 0 && (int) invoke(warp, "m_252907_") > 0;
+            });
+            if (action.equals("cancel")) screenshot("inventory-button");
+            Object dialog = on(client, () -> {
+                click(activeScreen(), field(type(WS + "client.InventoryButtonGuiHandler"), "warpButton"));
+                Object current = activeScreen();
+                checkEqual("MapTravelScreen", current.getClass().getSimpleName(), "replaced inventory dialog");
+                require((boolean) field(current, "inventoryReturn"), "inventory return path");
+                checkEqual(id, invoke(field(current, "destination"), "getWaystoneUid"), "client and server nearest target");
+                checkEqual("Pine Ridge", invoke(field(current, "destinationName"), "getString"), "inventory destination");
+                require((boolean) field(confirmButton(current), "f_93623_"), "enabled inventory confirmation");
+                String quote = (String) invoke(message(current, "map.waystones_better_ui.quote"), "getString");
+                require(!quote.contains("waystones_better_ui."), "localized inventory quote");
+                record("inventory_" + action, "native inventory button, NEAREST -> Pine Ridge / " + quote);
+                return current;
+            });
+            if (action.equals("cancel")) screenshot("inventory-confirmation");
+            on(client, () -> {
+                click(dialog, action.equals("cancel") ? labeled(dialog, "cancel") : confirmButton(dialog));
+                require(activeScreen() == null, "inventory dialog closed");
+                return null;
+            });
+            int expectedX = action.equals("cancel") ? 33 : 26;
+            await("inventory " + action + " on server", server, () -> arrival(serverPlayer, expectedX, "inventory_server_" + action));
+            await("inventory " + action + " on client", client, () -> arrival(player, expectedX, "inventory_client_" + action));
+        }
+    }
+
     private static Object openMap() throws Exception {
         on(client, () -> {
             require(activeScreen() == null, "free player input before map key");
             Object mapping = field(type("dev.diorama.DioramaClient"), "OPEN_MAP");
             String bound = (String) invoke(mapping, "m_90865_");
             checkEqual("key.keyboard.m", bound, "default fullscreen key in the new profile");
-            int key = (int) invoke(field(mapping, "f_90816_"), "m_84873_");
-            int scan = (int) invoke(type("org.lwjgl.glfw.GLFW"), "glfwGetKeyScancode", key);
-            long handle = (long) invoke(invoke(client, "m_91268_"), "m_85439_");
-            Object keyboard = field(client, "f_91068_");
-            Method dispatch = type(MC + "client.KeyboardHandler").getDeclaredMethod("m_90893_",
-                    long.class, int.class, int.class, int.class, int.class);
-            dispatch.setAccessible(true);
-            dispatch.invoke(keyboard, handle, key, scan, 1, 0);
-            dispatch.invoke(keyboard, handle, key, scan, 0, 0);
+            pressBinding(mapping);
             record("fullscreen_key", invoke(mapping, "m_90860_") + " = " + bound);
             return null;
         });
@@ -396,6 +483,67 @@ public final class WaystoneInteractionProbe {
         return editor;
     }
 
+    private static void testIconNavigation(Object editor, String draftIcon) throws Exception {
+        Object picker = on(client, () -> {
+            click(editor, labeled(editor, "pick_icon"));
+            return activeScreen();
+        });
+        List<?> defaults = on(client, () -> List.copyOf((List<?>) field(picker, "matches")));
+        on(client, () -> {
+            checkEqual(draftIcon, field(picker, "selected").toString(), "reopened picker draft");
+            enterText(picker, field(picker, "search"), "minecraft:textures/item/");
+            List<?> matches = (List<?>) field(picker, "matches");
+            List<?> cells = (List<?>) field(picker, "cells");
+            int columns = (int) field(picker, "columns");
+            int rows = (int) field(picker, "rows");
+            require(matches.size() > 2 * columns * rows, "multiple pages of built-in item textures");
+            checkEqual(columns * rows, cells.size(), "visible cells bounded to viewport");
+            double x = (int) invoke(cells.get(0), "m_252754_") + 4.0;
+            double y = (int) invoke(cells.get(0), "m_252907_") + 4.0;
+            require((boolean) invoke(picker, "m_6050_", x, y, -1.0), "wheel handled on grid");
+            checkEqual(1, field(picker, "offset"), "wheel advanced one row");
+            click(picker, cells.get(0));
+            checkEqual(matches.get(columns), field(picker, "selected"), "first visible icon after scrolling");
+            record("icon_grid", matches.size() + " item textures, " + columns + " x " + rows + " cells, wheel advanced one row");
+            return null;
+        });
+        screenshot("icon-grid");
+        on(client, () -> {
+            List<?> matches = (List<?>) field(picker, "matches");
+            List<?> cells = (List<?>) field(picker, "cells");
+            Object last = cells.get(cells.size() - 1);
+            double track = (int) field(picker, "x") + (int) field(picker, "w") - 13.0;
+            double top = (int) invoke(cells.get(0), "m_252907_") + 1.0;
+            double bottom = (int) invoke(last, "m_252907_") + (int) invoke(last, "m_93694_") - 1.0;
+            require((boolean) invoke(picker, "m_6375_", track, top, 0), "scrollbar press");
+            require((boolean) invoke(picker, "m_7979_", track, bottom, 0, 0.0, bottom - top), "scrollbar drag");
+            invoke(picker, "m_6348_", track, bottom, 0);
+            click(picker, cells.get(cells.size() - 1));
+            checkEqual(matches.get(matches.size() - 1), field(picker, "selected"), "last texture at bottom of grid");
+            click(picker, labeled(picker, "clear_search"));
+            checkEqual(defaults, field(picker, "matches"), "clear search restored default icons");
+            checkEqual(0, field(picker, "offset"), "clear search reset scroll");
+            enterText(picker, field(picker, "search"), "probe:no_such_icon_031");
+            require(((List<?>) field(picker, "matches")).isEmpty() && cells.isEmpty(), "empty query has no stale cells");
+            return null;
+        });
+        screenshot("icon-empty");
+        on(client, () -> {
+            click(picker, labeled(picker, "clear_search"));
+            checkEqual("", invoke(field(picker, "search"), "m_94155_"), "empty query cleared");
+            checkEqual(defaults, field(picker, "matches"), "default results after empty search");
+            require(field(picker, "selected") != null, "search preserves selection");
+            click(picker, labeled(picker, "icon_default"));
+            require(field(picker, "selected") == null, "reset icon selection");
+            click(picker, labeled(picker, "cancel"));
+            require(activeScreen() == editor, "cancel returns to editor");
+            checkEqual(draftIcon, field(editor, "selected").toString(), "cancel preserved draft icon");
+            checkEqual(PERSONAL_NAME, invoke(field(editor, "name"), "m_94155_"), "cancel preserved draft alias");
+            return null;
+        });
+        record("icon_navigation", "drag to last result, clear, zero matches, clear, reset to default, cancel retained editor draft");
+    }
+
     private static String testMapEditor(Object map, UUID id) throws Exception {
         MapView view = on(client, () -> mapView(map));
         boolean ghw = on(client, () -> (boolean) invoke(invoke(type("net.minecraftforge.fml.ModList"), "get"), "isLoaded", "ghwcore"));
@@ -432,6 +580,10 @@ public final class WaystoneInteractionProbe {
                 require(activeScreen() == editor, "picker returned to editor");
                 checkEqual(expected, field(editor, "selected").toString(), "chosen icon");
                 checkEqual(PERSONAL_NAME, invoke(field(editor, "name"), "m_94155_"), "picker preserved name");
+                return null;
+            });
+            if (cancel) testIconNavigation(editor, expected);
+            on(client, () -> {
                 click(editor, labeled(editor, finish));
                 require(activeScreen() == map && view.equals(mapView(map)), "same map and zoom");
                 return null;
@@ -477,6 +629,7 @@ public final class WaystoneInteractionProbe {
         screenshot("hud-before-map"); record("minimap_before_map",target);
         Object map = openMap();
         await("initial native pin layout", client, () -> targetPin(map, target) != null);
+        screenshot("map-pins");
         Object color = on(client, () -> {
             Object pin = targetPin(map, target);
             Object point = invoke(pin, "waypoint");
@@ -484,7 +637,6 @@ public final class WaystoneInteractionProbe {
             MapPinChecks.verify(pin);
             return field(point, "color");
         });
-        screenshot("map-pins");
         String savedIcon = testMapEditor(map, target);
         screenshot("map-customized");
         MapView beforeDrag = on(client, () -> mapView(map));
@@ -660,6 +812,15 @@ public final class WaystoneInteractionProbe {
             return !((Collection<?>) field(toasts, "f_94915_")).isEmpty()
                 || !((Collection<?>) field(toasts, "f_94916_")).isEmpty();
         }) && System.nanoTime() < limit) Thread.sleep(250);
+        on(client, () -> {
+            if (activeScreen() != null) {
+                Object window = invoke(client, "m_91268_");
+                Method move = type(MC + "client.MouseHandler").getDeclaredMethod("m_91561_", long.class, double.class, double.class);
+                move.setAccessible(true);
+                move.invoke(field(client, "f_91067_"), invoke(window, "m_85439_"), 1.0, 1.0);
+            }
+            return null;
+        });
         Thread.sleep(450);
         on(client, () -> {
             Object target = invoke(client, "m_91385_");

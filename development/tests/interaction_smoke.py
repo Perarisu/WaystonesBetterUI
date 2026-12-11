@@ -42,10 +42,13 @@ def main():
     parser.add_argument('--pack-mods', type=Path)
     parser.add_argument('--diorama', type=Path, help='Exercise the bound fullscreen-map key, travel, and rest in this Diorama build.')
     parser.add_argument('--baseline', action='store_true', help='only test the previous version’s Forge list registration')
+    parser.add_argument('--inventory-return', action='store_true', help='test the NEAREST inventory button without a map mod')
     parser.add_argument('--language', choices=['en_us','zh_cn'], default='en_us')
     opts = parser.parse_args()
     if opts.baseline and opts.diorama:
         parser.error('--diorama requires a candidate with map travel and rest.')
+    if opts.inventory_return and (opts.baseline or opts.diorama or opts.pack_mods):
+        parser.error('--inventory-return requires the standalone add-on with only Waystones and Balm.')
     if os.name != 'nt':
         parser.error('This driver uses Windows Forge launcher libraries and Java 17.')
     java = opts.java.resolve(strict=True)
@@ -58,8 +61,8 @@ def main():
     proof = json.loads((gate / 'summary.json').read_text(encoding='utf-8'))
     if not any(c['case'] == 'no-maps' and c['passed'] for c in proof['cases']):
         parser.error('The source gate must have generated its isolated no-maps world successfully.')
-    if opts.diorama and proof['addon_sha256'] != base.sha256(opts.addon):
-        parser.error('Run the dedicated-server gate with the candidate jar before testing map travel.')
+    if not opts.baseline and proof['addon_sha256'] != base.sha256(opts.addon):
+        parser.error('Run the dedicated-server gate with the candidate jar before testing interactions.')
 
     run = Path(tempfile.mkdtemp(prefix='interaction-', dir=base.GATES))
     print(f'Test directory: {run}', flush=True)
@@ -81,6 +84,10 @@ def main():
             jars.append(opts.diorama)
     for jar in jars:
         shutil.copyfile(jar, mods / jar.name)
+    if opts.inventory_return:
+        (game / 'config').mkdir()
+        (game / 'config/waystones-common.toml').write_text('[inventoryButton]\ninventoryButton = "NEAREST"\n', encoding='utf-8')
+        (game / 'test-inventory-return').touch()
     if opts.diorama:
         if base.sha256(mods / opts.diorama.name) != base.sha256(opts.diorama):
             raise ValueError('The installed Diorama artifact differs from the requested build.')
@@ -93,7 +100,8 @@ def main():
     local_world.mkdir(parents=True)
     shutil.copyfile(gate / 'no-maps/gate-world/level.dat', local_world / 'level.dat')
     options = f'version:3465\nlang:{opts.language}\ntutorialStep:none\nonboardAccessibility:false\n'
-    options += 'pauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nguiScale:2\nmaxFps:60\n'
+    resolution, gui_scale = ((2400, 1440), 6) if opts.pack_mods else ((1100, 680), 2)
+    options += f'pauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nguiScale:{gui_scale}\nmaxFps:60\n'
     (game / 'options.txt').write_text(options, encoding='ascii')
     if opts.diorama:
         pack = game / 'resourcepacks' / 'icon-test'
@@ -106,7 +114,7 @@ def main():
             print('resourcePacks:["vanilla","file/icon-test"]', file=f)
     if opts.baseline:
         (game / 'baseline-only').touch()
-    args_file = base.make_args(opts, game, run, java, 'WaystoneInteractionProbe', (1100, 680), '8G' if opts.pack_mods else '3G')
+    args_file = base.make_args(opts, game, run, java, 'WaystoneInteractionProbe', resolution, '8G' if opts.pack_mods else '3G')
     log = game / 'logs/latest.log'
     console = run / 'console.log'
     result_file = game / 'probe.result'
@@ -129,13 +137,22 @@ def main():
             code = proc.wait()
     text = base.read(log)
     events = dict(line.split('\t', 1) for line in base.read(game / 'evidence/events.tsv').splitlines())
+    addon_errors = [line for line in text.splitlines() if ('/ERROR]' in line or '/FATAL]' in line)
+                    and ('waystones_better_ui' in line.lower() or 'waystonesbetterui' in line.lower())]
     report = {'forge': '1.20.1-47.4.28', 'java': java_version, 'language': opts.language, 'baseline': opts.baseline,
+              'resolution': resolution, 'requested_gui_scale': gui_scale, 'inventory_return': opts.inventory_return,
+              'log_counts': {level: text.count('/' + level + ']') for level in ['WARN', 'ERROR', 'FATAL']},
+              'addon_error_lines': addon_errors,
               'addon_sha256': base.sha256(opts.addon), 'mod_count': len(list(mods.glob('*.jar'))), 'excluded': excluded,
               'world': 'fresh isolated flat development world', 'integrated_server_started': 'Starting integrated minecraft server' in text,
               'client_joined': started, 'server_saved': 'Saving chunks for level' in text, 'exit': code,
               'probe': base.read(result_file).strip(), 'observations': events,
               'screenshots': sorted(p.name for p in (game / 'evidence').glob('*.png'))}
-    report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started and report['server_saved'])
+    report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started
+                        and report['server_saved'] and not addon_errors and events.get('gui_scale') == str(float(gui_scale)))
+    if opts.inventory_return:
+        report['passed'] = report['passed'] and all('inventory_' + side + '_' + action in events
+                                                   for side in ('client', 'server') for action in ('cancel', 'confirm'))
     if opts.diorama:
         report['diorama'] = {'jar': opts.diorama.name, 'sha256': base.sha256(opts.diorama)}
         if opts.pack_mods:
