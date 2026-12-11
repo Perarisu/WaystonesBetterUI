@@ -1307,7 +1307,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          OreUiPaint.button(g, getX(), getY(), width, height, current, highlighted(), held, active || current);
          int top = getY() + (held && (active || current) ? 2 : 0);
          WaystoneIcons.draw(g, WaystoneIcons.resolve(stone), getX() + 8, top + 7, 16);
-         int feeWidth = Math.min(font.width(status), (width - 40) * 2 / 5);
+         int feeWidth = Math.min(font.width(status), (width - 48) / 2);
          int feeX = getX() + width - 8 - feeWidth;
          int textWidth = width - 48 - feeWidth;
          int textColor = stone.isGlobal() ? OreUiPaint.GOLD : OreUiPaint.TEXT;

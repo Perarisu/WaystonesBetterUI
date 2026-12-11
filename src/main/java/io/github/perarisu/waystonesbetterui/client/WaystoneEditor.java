@@ -45,13 +45,13 @@ public final class WaystoneEditor extends WaystonePanel {
         selected = WaystoneIcons.choice(stone);
     }
     public static void open(IWaystone stone) {
-        ForgeHooksClient.pushGuiLayer(Minecraft.getInstance(),new WaystoneEditor(stone,false));
+        ForgeHooksClient.pushGuiLayer(Minecraft.getInstance(), new WaystoneEditor(stone, false));
     }
     private boolean canEdit() {
-        var mc=Minecraft.getInstance();
-        return mc.player!=null && mc.level!=null && mc.level.dimension().equals(stone.getDimension())
-                && mc.player.distanceToSqr(Vec3.atCenterOf(stone.getPos()))<=64
-                && PlayerWaystoneManager.mayEditWaystone(mc.player,mc.level,stone)==WaystoneEditPermissions.ALLOW;
+        var mc = Minecraft.getInstance();
+        return mc.player != null && mc.level != null && mc.level.dimension().equals(stone.getDimension())
+                && mc.player.distanceToSqr(Vec3.atCenterOf(stone.getPos())) <= 64
+                && PlayerWaystoneManager.mayEditWaystone(mc.player, mc.level, stone) == WaystoneEditPermissions.ALLOW;
     }
     private boolean canChangeVisibility() {
         return !personalAlias && WaystoneTypes.WAYSTONE.equals(stone.getWaystoneType()) && canEdit()
@@ -173,7 +173,7 @@ public final class WaystoneEditor extends WaystonePanel {
     }
     @Override public void render(GuiGraphics g, int mx, int my, float dt) {
         background(g);
-        OreUiPaint.text(g, font, nameLabel(), x + 44, y + 39, w - 60, OreUiPaint.TEXT, 1);
+        OreUiPaint.text(g, font, nameLabel(), x + 44, y + 40, w - 60, OreUiPaint.TEXT, 1);
         Component footer = error != null ? error : location;
         OreUiPaint.text(g, font, footer, x + 12, y + actionsY + 6, locationWidth,
                 error != null ? OreUiPaint.WARNING : OreUiPaint.MUTED, 1);

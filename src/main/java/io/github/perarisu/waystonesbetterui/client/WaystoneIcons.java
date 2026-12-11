@@ -62,7 +62,7 @@ public final class WaystoneIcons {
     }
 
     private static ResourceLocation builtIn(String name) {
-        return new ResourceLocation("waystones_better_ui", DIR + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath("waystones_better_ui", DIR + name + ".png");
     }
 
     private static void loadProfile() {
