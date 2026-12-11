@@ -84,6 +84,15 @@ def main():
     options = f'version:3465\nlang:{opts.language}\ntutorialStep:none\nonboardAccessibility:false\n'
     options += 'pauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nguiScale:2\nmaxFps:60\n'
     (game / 'options.txt').write_text(options, encoding='ascii')
+    if opts.diorama:
+        pack = game / 'resourcepacks' / 'icon-test'
+        icons = pack / 'assets/probe/textures/waypoint_icons'
+        icons.mkdir(parents=True)
+        (pack / 'pack.mcmeta').write_text(json.dumps({'pack': {'pack_format': 15, 'description': 'Icon test'}}), encoding='utf-8')
+        with zipfile.ZipFile(opts.addon) as jar:
+            (icons / 'camp_check.png').write_bytes(jar.read('assets/waystones_better_ui/textures/waypoint_icons/sandy_waystone.png'))
+        with (game / 'options.txt').open('a', encoding='ascii') as f:
+            print('resourcePacks:["vanilla","file/icon-test"]', file=f)
     if opts.baseline:
         (game / 'baseline-only').touch()
     args_file = base.make_args(opts, game, run, java, 'WaystoneInteractionProbe', (1100, 680), '8G' if opts.pack_mods else '3G')

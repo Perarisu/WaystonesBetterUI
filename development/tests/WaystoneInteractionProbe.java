@@ -175,6 +175,21 @@ public final class WaystoneInteractionProbe {
         require(before.size() >= 2 && before.contains(destination), "unfiltered routes " + before);
         record(label + "_original_rows", before);
         screenshot(label + "-list");
+        if (label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))) {
+            on(client, () -> {
+                click(screen, labeled(screen, "more"));
+                click(screen, labeled(screen, "edit"));
+                Object editor = activeScreen();
+                require(editor.getClass().getSimpleName().equals("WaystoneEditor"), "row editor");
+                Object tile = labeled(editor, "pick_icon");
+                Object input = field(editor, "name");
+                require((int)invoke(tile, "m_5711_")==20 && (int)invoke(tile, "m_93694_")==20, "20 square");
+                checkEqual((int)invoke(tile, "m_252907_")+20,(int)invoke(input, "m_252907_")+(int)invoke(input, "m_93694_"), "label and input span");
+                click(editor, labeled(editor, "cancel"));
+                require(activeScreen()==screen, "restore browser"); record("list_edit", "row menu, 20x20 frame spans label and field");
+                return null;
+            });
+        }
         Object box = on(client, () -> children(screen).stream().filter(w -> w.getClass().getName().equals(MC + "client.gui.components.EditBox"))
             .findFirst().orElseThrow(() -> new AssertionError("missing search field")));
         on(client, () -> { enterText(screen, box, query); return null; });
@@ -292,6 +307,53 @@ public final class WaystoneInteractionProbe {
         throw new AssertionError("could not find the visible travel confirmation button");
     }
 
+    private static Object labeled(Object screen, String suffix) throws Exception {
+        for (Object w : children(screen)) {
+            if (!type(MC + "client.gui.components.Button").isInstance(w)) continue;
+            Object contents=invoke(invoke(w,"m_6035_"),"m_214077_");
+            if (type(MC+"network.chat.contents.TranslatableContents").isInstance(contents)
+                    && ("gui.waystones_better_ui."+suffix).equals(invoke(contents,"m_237508_"))) return w;
+        }
+        throw new AssertionError("Missing button "+suffix);
+    }
+
+    private static Object rightClickStone(Object map, UUID id) throws Exception {
+        Object pin=targetPin(map,id);
+        double x=(float)invoke(pin,"x"), y=(float)invoke(pin,"headY");
+        invoke(map,"m_6375_",x,y,1); invoke(map,"m_6348_",x,y,1);
+        Object editor=activeScreen(); require(editor.getClass().getSimpleName().equals("WaystoneEditor"), "map right-click editor");
+        return editor;
+    }
+
+    private static void testMapEditor(Object map, UUID id) throws Exception {
+        MapView view=on(client, () -> mapView(map));
+        for (String finish : List.of("cancel", "save")) {
+            Object editor=on(client, () -> rightClickStone(map,id));
+            if (finish.equals("cancel")) screenshot("map-editor");
+            Object picker=on(client, () -> {
+                require(field(editor,"selected")==null, "no icon override after cancel");
+                click(editor,labeled(editor,"pick_icon")); return activeScreen();
+            });
+            if (finish.equals("cancel")) screenshot("icon-picker");
+            on(client, () -> {
+                enterText(picker,field(picker,"search"),"camp_check");
+                click(picker,button(picker,"camp_check")); click(picker,labeled(picker,"use_icon"));
+                require(activeScreen()==editor, "picker returned to editor");
+                checkEqual("probe:textures/waypoint_icons/camp_check.png",field(editor,"selected").toString(),"resource pack icon");
+                click(editor,labeled(editor,finish)); require(activeScreen()==map && view.equals(mapView(map)),"same map and zoom");
+                return null;
+            });
+        }
+        await("saved icon drawn on map",client,() -> {
+            var point=invoke(targetPin(map,id),"waypoint");
+            return "probe:textures/waypoint_icons/camp_check.png".equals(String.valueOf(invoke(type("io.github.perarisu.waystonesbetterui.compat.diorama.DioramaWaystonePins"),"texture",point)));
+        });
+        try (var files=Files.list(Path.of("config/waystones_better_ui/icons"))) {
+            String json=Files.readString(files.findFirst().orElseThrow()); require(json.contains(id.toString()) && json.contains("camp_check.png"),"saved on disk");
+        }
+        record("map_editor", "custom pack search, select, cancel, save, live map refresh, profile file and camera verified");
+    }
+
     private static void testMapTravel() throws Exception {
         UUID target = on(server, () -> {
             command("gamemode survival @a");
@@ -303,9 +365,16 @@ public final class WaystoneInteractionProbe {
             return (UUID) invoke(invoke(tile, "getWaystone"), "getWaystoneUid");
         });
         await("client stands at the origin", client, () -> Math.abs((double) invoke(player, "m_20185_") - 0.5) < 1);
+        await("known minimap pin before first fullscreen map",client,() -> {
+            var textures=(java.util.Map<?,?>)field(type("io.github.perarisu.waystonesbetterui.compat.diorama.DioramaWaystonePins"),"TEXTURES");
+            for (Object p:textures.keySet()) if (target.equals(field(p,"id"))) return true;
+            return false;
+        });
+        screenshot("hud-before-map"); record("minimap_before_map",target);
         Object map = openMap();
         await("initial native pin layout", client, () -> targetPin(map, target) != null);
         screenshot("map-pins");
+        testMapEditor(map,target);
         MapView beforeDrag = on(client, () -> mapView(map));
         pointAtPin(map, target, true);
         await("drag panned without opening travel", client, () -> activeScreen() == map && !mapView(map).equals(beforeDrag));
