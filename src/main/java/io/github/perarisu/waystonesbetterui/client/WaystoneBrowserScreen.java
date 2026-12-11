@@ -12,10 +12,8 @@ import java.util.UUID;
 import net.blay09.mods.balm.api.Balm;
 import net.blay09.mods.waystones.api.IWaystone;
 import net.blay09.mods.waystones.core.PlayerWaystoneManager;
-import net.blay09.mods.waystones.core.WaystoneEditPermissions;
 import net.blay09.mods.waystones.core.WaystoneManager;
 import net.blay09.mods.waystones.menu.WaystoneSelectionMenu;
-import net.blay09.mods.waystones.network.message.RequestEditWaystoneMessage;
 import net.blay09.mods.waystones.network.message.RemoveWaystoneMessage;
 import net.blay09.mods.waystones.network.message.SelectWaystoneMessage;
 import net.minecraft.Util;
@@ -150,14 +148,6 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       );
       close.icon = WaystoneBrowserScreen.Icon.CLOSE;
       close.plain = true;
-      IWaystone source = this.menu.getWaystoneFrom();
-      if (source != null && this.mayRename(source)) {
-         this.addRenderableWidget(
-            new WaystoneBrowserScreen.ActionButton(
-               this.leftPos + 10, this.footerY + 4, 29, 18, label("edit"), () -> this.editSource(source)
-            )
-         );
-      }
 
       this.search = new EditBox(this.font, this.mainX + 17, this.bodyTop + 5, this.mainWidth - 36, 12, label("search"));
       this.search.setBordered(false);
@@ -360,16 +350,6 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       }
    }
 
-   private void editSource(IWaystone source) {
-      if (this.minecraft.player != null && this.minecraft.player.containerMenu == this.menu && this.mayRename(source)) {
-         Balm.getNetworking().sendToServer(new RequestEditWaystoneMessage(source.getWaystoneUid()));
-      }
-   }
-
-   private boolean mayRename(IWaystone stone) {
-      return PlayerWaystoneManager.mayEditWaystone(this.minecraft.player, this.minecraft.level, stone) == WaystoneEditPermissions.ALLOW;
-   }
-
    private boolean mayForget(IWaystone stone) {
       return !this.shared && (!stone.isGlobal() || this.minecraft.player.getAbilities().instabuild);
    }
@@ -377,7 +357,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private void openContext(IWaystone stone, int rowY) {
       this.closeContext();
       this.contextStone = stone.getWaystoneUid();
-      this.menuHeight = this.mayForget(stone) ? 107 : 81;
+      this.menuHeight = this.mayForget(stone) ? 133 : 107;
       this.menuX = this.leftPos + this.imageWidth - 128;
       this.menuY = rowY + 29 + 2;
       if (this.menuY + this.menuHeight > this.footerY - 2) {
@@ -385,25 +365,29 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       }
 
       this.menuY = Math.max(this.bodyTop, this.menuY);
+      this.addOverlay(new ActionButton(this.menuX + 4, this.menuY + 4, 110, 21, label("edit"), () -> {
+         this.closeContext();
+         WaystoneEditor.open(stone);
+      }));
       int index = WaystoneBrowserModel.indexOf(this.filtered, stone.getWaystoneUid());
       WaystoneBrowserScreen.ActionButton top = new WaystoneBrowserScreen.ActionButton(
-         this.menuX + 4, this.menuY + 4, 110, 21, label("move_top"), () -> this.reorderToTop(stone)
+         this.menuX + 4, this.menuY + 30, 110, 21, label("move_top"), () -> this.reorderToTop(stone)
       );
       top.active = index > 0;
       this.addOverlay(top);
       WaystoneBrowserScreen.ActionButton up = new WaystoneBrowserScreen.ActionButton(
-         this.menuX + 4, this.menuY + 30, 110, 21, label("move_up"), () -> this.reorder(stone, -1)
+         this.menuX + 4, this.menuY + 56, 110, 21, label("move_up"), () -> this.reorder(stone, -1)
       );
       up.active = index > 0;
       this.addOverlay(up);
       WaystoneBrowserScreen.ActionButton down = new WaystoneBrowserScreen.ActionButton(
-         this.menuX + 4, this.menuY + 56, 110, 21, label("move_down"), () -> this.reorder(stone, 1)
+         this.menuX + 4, this.menuY + 82, 110, 21, label("move_down"), () -> this.reorder(stone, 1)
       );
       down.active = index >= 0 && index + 1 < this.filtered.size();
       this.addOverlay(down);
       if (this.mayForget(stone)) {
          WaystoneBrowserScreen.ActionButton forget = new WaystoneBrowserScreen.ActionButton(
-            this.menuX + 4, this.menuY + 82, 110, 21, label("forget_action"), () -> this.openDialog(WaystoneBrowserScreen.Dialog.FORGET, stone)
+            this.menuX + 4, this.menuY + 108, 110, 21, label("forget_action"), () -> this.openDialog(WaystoneBrowserScreen.Dialog.FORGET, stone)
          );
          forget.red = true;
          this.addOverlay(forget);
@@ -1116,7 +1100,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          }
       }
 
-      int locationX = this.leftPos + (source != null && this.mayRename(source) ? 44 : 11);
+      int locationX = this.leftPos + 11;
       OreUiPaint.text(g, this.font, location, locationX, this.footerY + 10, Math.max(0, rangeX - locationX - 8), 11645621, 0.7777778F);
       this.scrollbar(g, this.mainX - 12, this.bodyTop, this.sidebarBottom, this.dimensions.size(), this.dimensionRows, this.dimensionOffset);
       this.scrollbar(g, this.mainX + this.mainWidth - 6, this.listTop, this.listBottom, this.filtered.size(), this.rows, this.offset);
@@ -1381,13 +1365,14 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          boolean held = this.stone.getWaystoneUid().equals(WaystoneBrowserScreen.this.entryGesture.id());
          OreUiPaint.button(g, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.current, hover, held, this.active || this.current);
          int shift = held && this.active ? 2 : 0;
+         WaystoneIcons.draw(g, WaystoneIcons.resolve(this.stone), this.getX() + 6, this.getY() + (this.getHeight() - 16) / 2 + shift, 16);
          OreUiPaint.text(
             g,
             WaystoneBrowserScreen.this.font,
             WaystoneBrowserScreen.waystoneName(this.stone),
-            this.getX() + 7,
+            this.getX() + 27,
             this.getY() + 4 + shift,
-            this.getWidth() - 14,
+            this.getWidth() - 34,
             this.current ? 1583940 : (!this.active ? 11645621 : (this.stone.isGlobal() ? 16769397 : 15790320)),
             1.0F
          );
@@ -1402,9 +1387,9 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
             g,
             WaystoneBrowserScreen.this.font,
             detail,
-            this.getX() + 7,
+            this.getX() + 27,
             this.getY() + 17 + shift,
-            Math.max(0, feeX - this.getX() - 14),
+            Math.max(0, feeX - this.getX() - 34),
             this.current ? 4676472 : 11645621,
             0.7777778F
          );
