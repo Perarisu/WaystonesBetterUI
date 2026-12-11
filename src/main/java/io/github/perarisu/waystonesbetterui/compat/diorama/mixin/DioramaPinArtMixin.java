@@ -1,5 +1,6 @@
 package io.github.perarisu.waystonesbetterui.compat.diorama.mixin;
 
+import dev.diorama.Settings;
 import dev.diorama.render.Pins;
 import dev.diorama.waypoint.Waypoint;
 import io.github.perarisu.waystonesbetterui.client.WaystoneIcons;
@@ -18,8 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "dev.diorama.render.Pins", remap = false)
 abstract class DioramaPinArtMixin {
-    @Unique private static final float waystonesBetterUi$mapRadius = DioramaWaystonePins.MAP_SIDE / 2f + 2f;
-
     @Unique
     private static boolean waystonesBetterUi$largeStone(Waypoint point, int size) {
         return size == Pins.LARGE && DioramaWaystonePins.texture(point) != null;
@@ -28,7 +27,10 @@ abstract class DioramaPinArtMixin {
     @Inject(method = {"headAbove(Ldev/diorama/waypoint/Waypoint;I)F", "reach", "edgeReach"},
             at = @At("HEAD"), cancellable = true)
     private static void waystonesBetterUi$radius(Waypoint point, int size, CallbackInfoReturnable<Float> result) {
-        if (waystonesBetterUi$largeStone(point, size)) result.setReturnValue(waystonesBetterUi$mapRadius);
+        if (!waystonesBetterUi$largeStone(point, size)) return;
+        // Diorama multiplies these distances by scale. The outline stays two GUI pixels outside the sprite.
+        float scale = Pins.scale(Settings.get().waypointMapSize);
+        result.setReturnValue(DioramaWaystonePins.mapExtent(scale) / (2f * scale));
     }
 
     @Inject(method = "stretch", at = @At("HEAD"), cancellable = true)
@@ -40,7 +42,7 @@ abstract class DioramaPinArtMixin {
     private static void waystonesBetterUi$bounds(Waypoint point, int size, float scale, float centerX, float baseY,
             CallbackInfoReturnable<float[]> result) {
         if (!waystonesBetterUi$largeStone(point, size)) return;
-        float radius = waystonesBetterUi$mapRadius * scale;
+        float radius = DioramaWaystonePins.mapExtent(scale) / 2f;
         result.setReturnValue(new float[]{centerX - radius, baseY - 2 * radius, centerX + radius, baseY});
     }
 
@@ -72,6 +74,6 @@ abstract class DioramaPinArtMixin {
         int left = Math.round(centerX - side / 2f);
         int top = Math.round(centerY - side / 2f);
         if (fullscreen) WaystoneOutline.draw(graphics, icon, left, top, side, point.color);
-        WaystoneIcons.draw(graphics, icon, left, top, side);
+        else WaystoneIcons.draw(graphics, icon, left, top, side);
     }
 }

@@ -28,7 +28,7 @@ import net.minecraft.util.Mth;
 
 /** Transient, per-screen pins. The native layout supplies projection, visibility, labels and hit boxes. */
 public final class DioramaWaystonePins {
-    public static final int MAP_SIDE = 40;
+    public static final int MAP_SIDE = 24;
     private static final Map<Waypoint, ResourceLocation> TEXTURES = new WeakHashMap<>();
 
     public static ResourceLocation texture(Waypoint point) { return TEXTURES.get(point); }
@@ -39,6 +39,16 @@ public final class DioramaWaystonePins {
 
     public static int iconSide(boolean fullscreen, float scale) {
         return Math.max(4, Math.round((fullscreen ? MAP_SIDE : 16) * scale));
+    }
+
+    public static int mapExtent(float scale) {
+        return iconSide(true, scale) + 2 * WaystoneOutline.PADDING;
+    }
+
+    public static ScreenRectangle mapBox(Pin pin) {
+        int extent = mapExtent(pin.scale());
+        return new ScreenRectangle(Math.round(pin.x() - extent / 2f), Math.round(pin.headY() - extent / 2f),
+                extent, extent);
     }
 
     public static boolean inside(MapViewport.View view, Waypoint point) {
@@ -64,10 +74,13 @@ public final class DioramaWaystonePins {
         List<Pin> labels = new ArrayList<>();
         for (Pin pin : pins) {
             boolean ours = texture(pin.waypoint()) != null;
-            int radius = ours ? (iconSide(true, pin.scale()) + 1) / 2 + 1
-                    : (int)Math.ceil(Pins.reach(pin.waypoint(), (int)pin.size()) * pin.scale());
-            occupied.add(new ScreenRectangle(Math.round(pin.x()) - radius, Math.round(pin.headY()) - radius,
-                    radius * 2, radius * 2));
+            if (ours) {
+                occupied.add(mapBox(pin));
+            } else {
+                int radius = (int)Math.ceil(Pins.reach(pin.waypoint(), (int)pin.size()) * pin.scale());
+                occupied.add(new ScreenRectangle(Math.round(pin.x()) - radius, Math.round(pin.headY()) - radius,
+                        radius * 2, radius * 2));
+            }
             if (pin.clamped() || (pin != hovered && view.zoom() < 2)) continue;
             if (ours) {
                 if (pin == hovered) labels.add(0, pin);

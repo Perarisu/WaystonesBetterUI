@@ -48,21 +48,19 @@ abstract class DioramaWaypointOverlayMixin {
     private static void waystonesBetterUi$hitCorners(List<Pin> pins, double mouseX, double mouseY,
             CallbackInfoReturnable<Pin> result) {
         Pin hit = result.getReturnValue();
-        if (hit != null && DioramaWaystonePins.texture(hit.waypoint()) == null) return;
+        if (hit != null && (hit.size() != Pins.LARGE || DioramaWaystonePins.texture(hit.waypoint()) == null)) return;
         Pin nearest = null;
         double best = Double.POSITIVE_INFINITY;
         for (Pin pin : pins) {
             if (pin.size() != Pins.LARGE || DioramaWaystonePins.texture(pin.waypoint()) == null) continue;
-            int side = DioramaWaystonePins.iconSide(true, pin.scale());
-            int left = Math.round(pin.x() - side / 2f);
-            int top = Math.round(pin.headY() - side / 2f);
-            if (mouseX < left || mouseX >= left + side || mouseY < top || mouseY >= top + side) continue;
+            var box = DioramaWaystonePins.mapBox(pin);
+            if (mouseX < box.left() || mouseX >= box.right() || mouseY < box.top() || mouseY >= box.bottom()) continue;
             double distance = Math.hypot(mouseX - pin.x(), mouseY - pin.headY());
             if (distance <= best) {
                 best = distance;
                 nearest = pin;
             }
         }
-        if (nearest != null) result.setReturnValue(nearest);
+        if (nearest != hit) result.setReturnValue(nearest);
     }
 }
