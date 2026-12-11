@@ -7,12 +7,15 @@ import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.List;
+import java.util.Set;
 import net.blay09.mods.waystones.api.IWaystone;
 import net.blay09.mods.waystones.api.WaystoneStyles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -24,6 +27,8 @@ public final class WaystoneIcons {
     static final String DIR = "textures/waypoint_icons/";
     static final ResourceLocation NORMAL = builtIn("waystone");
     private static List<ResourceLocation> catalog = List.of(NORMAL);
+    private static Set<ResourceLocation> available = Set.of(NORMAL);
+    private static WaystoneIconIndex index;
     private static Object connection;
     private static Path file;
     private static JsonObject choices, styles;
@@ -32,12 +37,30 @@ public final class WaystoneIcons {
     private WaystoneIcons() {}
 
     @SubscribeEvent public static void register(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> catalog = manager
-                .listResources("textures/waypoint_icons", id -> id.getPath().endsWith(".png"))
-                .keySet().stream().sorted().toList());
+        event.registerReloadListener(new SimplePreparableReloadListener<List<ResourceLocation>>() {
+            @Override
+            protected List<ResourceLocation> prepare(ResourceManager manager, ProfilerFiller profiler) {
+                return manager.listResources("textures", id -> id.getPath().endsWith(".png"))
+                        .keySet().stream().sorted().toList();
+            }
+
+            @Override
+            protected void apply(List<ResourceLocation> textures, ResourceManager manager, ProfilerFiller profiler) {
+                catalog = textures;
+                available = Set.copyOf(textures);
+                index = null;
+            }
+        });
     }
 
     public static List<ResourceLocation> catalog() { return catalog; }
+    public static boolean contains(ResourceLocation icon) { return available.contains(icon); }
+
+    static WaystoneIconIndex index() {
+        if (index == null) index = new WaystoneIconIndex(catalog);
+        return index;
+    }
+
     private static ResourceLocation builtIn(String name) {
         return new ResourceLocation("waystones_better_ui", DIR + name + ".png");
     }
@@ -114,18 +137,18 @@ public final class WaystoneIcons {
                     styles.addProperty(key, name); dirty = true;
                 }
                 var icon = builtIn(name);
-                return catalog.contains(icon) ? icon : NORMAL;
+                return contains(icon) ? icon : NORMAL;
             }
         }
         var cached = styles.get(key);
         var icon = cached != null && cached.isJsonPrimitive() ? builtIn(cached.getAsString()) : NORMAL;
-        return catalog.contains(icon) ? icon : NORMAL;
+        return contains(icon) ? icon : NORMAL;
     }
 
     public static ResourceLocation resolve(IWaystone stone) {
         var material = material(stone);
         var selected = choice(stone);
-        return selected != null && catalog.contains(selected) ? selected : material;
+        return selected != null && contains(selected) ? selected : material;
     }
 
     public static void draw(GuiGraphics g, ResourceLocation icon, int x, int y, int size) {
