@@ -124,9 +124,9 @@ public final class WaystoneEditor extends WaystonePanel {
                 int left = getX();
                 int top = getY() + 1;
                 int face = selected() ? OreUiPaint.SELECTED : OreUiPaint.SHADOW;
+                if (isHoveredOrFocused()) face = selected() ? OreUiPaint.SELECTED_HOVER : OreUiPaint.HOVER;
                 g.fill(left, top, left + 14, top + 14, OreUiPaint.BORDER);
                 g.fill(left + 1, top + 2, left + 13, top + 13, active ? face : OreUiPaint.SURFACE);
-                if (active && isHoveredOrFocused()) g.renderOutline(left - 1, top - 1, 16, 16, OreUiPaint.TEXT);
                 if (selected()) {
                     int color = active ? OreUiPaint.INK : OreUiPaint.MUTED;
                     for (int i = 0; i < 8; i++) {

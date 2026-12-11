@@ -18,6 +18,7 @@ final class OreUiPaint {
    static final int HOVER = 0xFF58585A;
    static final int HIGHLIGHT = 0xFF6D6D6E;
    static final int SELECTED = 0xFF8CB3FF;
+   static final int SELECTED_HOVER = 0xFFA8C6FF;
    static final int SELECTED_EDGE = 0xFF476998;
    static final int WARNING = 0xFFF49B9B;
    static final int GOLD = 0xFFFFE175;
@@ -54,7 +55,7 @@ final class OreUiPaint {
          return;
       }
       int face = blue ? SELECTED : SURFACE;
-      if (hover) face = blue ? 0xFFA8C6FF : HOVER;
+      if (hover) face = blue ? SELECTED_HOVER : HOVER;
       if (pressed) face = blue ? 0xFF6F93CD : BODY;
       int top = y + (pressed ? 2 : 0);
       int bottom = y + height;
@@ -63,7 +64,6 @@ final class OreUiPaint {
       g.fill(x + 1, top + 1, x + width - 1, faceBottom, face);
       g.renderOutline(x + 1, top + 1, width - 2, faceBottom - top - 1, blue ? 0xFFB4D0FF : HIGHLIGHT);
       if (!pressed) g.fill(x + 1, faceBottom, x + width - 1, bottom - 1, blue ? SELECTED_EDGE : SHADOW);
-      if (hover) g.renderOutline(x - 1, top - 1, width + 2, bottom - top + 2, TEXT);
    }
 
    static void close(GuiGraphics g, int x, int y, int width, int height, boolean hover) {

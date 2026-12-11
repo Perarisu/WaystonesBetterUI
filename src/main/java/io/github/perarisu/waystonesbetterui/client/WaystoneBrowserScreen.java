@@ -1192,7 +1192,6 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          if (contextStone != null && overlay.contains(this)) {
             if (hover) {
                g.fill(getX(), getY(), getX() + width, getY() + height, OreUiPaint.HOVER);
-               g.renderOutline(getX(), getY(), width, height, OreUiPaint.TEXT);
             }
             OreUiPaint.text(g, font, getMessage(), getX() + 8, getY() + 7, width - 16, color, 1);
             return;
@@ -1248,9 +1247,10 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          boolean hover = highlighted();
          boolean held = pressed || id != null && id.equals(dimensionGesture.id());
          if (selected || hover || held) {
-            g.fill(getX(), getY(), getX() + width, getY() + height, selected ? OreUiPaint.SELECTED : OreUiPaint.SURFACE);
+            int face = selected ? OreUiPaint.SELECTED : OreUiPaint.SURFACE;
+            if (selected && hover) face = OreUiPaint.SELECTED_HOVER;
+            g.fill(getX(), getY(), getX() + width, getY() + height, face);
             if (selected) g.fill(getX(), getY(), getX() + 3, getY() + height, OreUiPaint.SELECTED_EDGE);
-            if (hover) g.renderOutline(getX(), getY(), width, height, OreUiPaint.TEXT);
          }
          Component amount = Component.literal(Integer.toString(count));
          int countWidth = font.width(amount);
