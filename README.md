@@ -2,18 +2,20 @@
 
 面向 Minecraft **1.20.1 / Forge** 的独立 Waystones 附属模组，计划在 **CurseForge** 分发。首版面向单人世界与多人服务器，玩家和整合包作者可按需选配地图。
 
-**0.3.0 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
+**0.3.1 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
 
 ## 石碑界面
 
-按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
+列表、编辑、选图和传送确认采用基岩版 OreUI 风格，沿用深灰底色、浅蓝选中和金色收藏。按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
+
+从列表「⋮ → 编辑」或 Diorama 大地图右键石碑打开编辑页。同维度、距离石碑中心 8 格以内且有编辑权限时可更改公共名称。其他情况下可设置个人别名，留空并保存即可恢复公共名称。点击名称左侧的图标，选好后点「选用」，再点「保存」。别名和图标按玩家、世界或服务器及石碑分别保存。
+
+选图页默认列出石碑图案。输入文件名、资源路径或已翻译的物品、方块名称，可以查找已加载模组和资源包中的 PNG，例如 `diamond` 或 `minecraft:textures/item/diamond.png`。资源包可将自定义透明图案放在 `assets/<namespace>/textures/waypoint_icons/`，例如 `assets/my_pack/textures/waypoint_icons/camp.png`。建议使用 16×16 贴图，以小写英文、数字或下划线命名。启用资源包并重载后，搜索 `camp` 即可选用。
+
 ## 大地图与休整
 
-- 在列表的「⋮ → 编辑」或 Diorama 大地图上右键石碑，点击名称左侧的图标框。选择图标后，点「选用」回到编辑页，再点「保存」。图标按玩家、世界或服务器及石碑分别保存。
-- 启用 Diorama 小地图和地图点位显示后，已激活的普通石碑直接显示在小地图上。六种材质共用同一轮廓，各有自己的颜色和符文。
-- 资源包可将透明 PNG 放在 `assets/<namespace>/textures/waypoint_icons/`，例如 `assets/my_pack/textures/waypoint_icons/camp.png`。建议使用 16×16 贴图，以小写英文、数字或下划线命名。启用资源包并重载后，在选图页搜索 `camp` 即可使用。
-
-- **Diorama 全屏地图**　按地图键（默认 M），左键单击一座已知普通石碑。确认页显示名称、维度、来源和预计费用。Esc 返回原地图。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
+- **Diorama 小地图**　启用小地图和点位显示后，只显示当前视野内已激活的普通石碑。可见范围跟随缩放、旋转和圆形或方形边界变化。
+- **Diorama 全屏地图**　按地图键（默认 M），石碑图标以原尺寸的 2.5 倍绘制，每座石碑有固定的随机色描边。左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
 - **石碑休整**　默认在已激活或公开的普通石碑 8 格范围内，每 40 tick 恢复 1 点生命。受伤后先等 100 tick，再累计恢复间隔，第一次回血约在 7 秒后。离开范围中断累计，多碑重叠只生效一次。在存档的 `serverconfig/waystones_better_ui-server.toml` 中可调整半径、受伤等待时间、恢复间隔、回血量和饥饿恢复量（默认 0）。
 
 ## 安装关系
@@ -39,7 +41,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.0.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.1.jar
 ```
 
 ## CurseForge distribution

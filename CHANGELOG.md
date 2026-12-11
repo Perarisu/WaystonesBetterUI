@@ -1,3 +1,10 @@
+## 0.3.1
+
+- Reworked the waystone and sharestone lists, menus, editor, icon picker and travel dialogs in a Bedrock-inspired OreUI style with the original gray and blue palette. Nearest and named inventory destinations use the same travel dialog.
+- Fixed text input and keyboard focus. Edit a public name when nearby and authorized, or save a personal alias. Owner-restricted servers check permission before enabling a public rename.
+- Search loaded PNG textures by filename, resource path or translated name. The picker skips invalid resource paths during loading.
+- Diorama 0.13.0 now hides out-of-view minimap waystones. Fullscreen icons are 2.5 times larger and have a stable, individually colored one-pixel outline. Labels avoid nearby icons and clicks follow the displayed size.
+
 ## 0.3.0
 
 - Show material-specific waystone sprites in the destination list and on the Diorama minimap and fullscreen map.
