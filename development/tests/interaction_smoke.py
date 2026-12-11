@@ -40,6 +40,7 @@ def main():
     for name in ['java', 'version-json', 'client-jar', 'libraries', 'assets', 'gate-run', 'addon', 'waystones', 'balm']:
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--pack-mods', type=Path)
+    parser.add_argument('--shader-archive', type=Path, help='stage a matching input archive for the pack’s Euphoria Patcher')
     parser.add_argument('--diorama', type=Path, help='Exercise the bound fullscreen-map key, travel, and rest in this Diorama build.')
     parser.add_argument('--baseline', action='store_true', help='only test the previous version’s Forge list registration')
     parser.add_argument('--inventory-return', action='store_true', help='test the NEAREST inventory button without a map mod')
@@ -49,6 +50,8 @@ def main():
         parser.error('--diorama requires a candidate with map travel and rest.')
     if opts.inventory_return and (opts.baseline or opts.diorama or opts.pack_mods):
         parser.error('--inventory-return requires the standalone add-on with only Waystones and Balm.')
+    if opts.shader_archive and (not opts.pack_mods or not opts.shader_archive.is_file() or opts.shader_archive.suffix != '.zip'):
+        parser.error('--shader-archive requires a local shader zip and --pack-mods.')
     if os.name != 'nt':
         parser.error('This driver uses Windows Forge launcher libraries and Java 17.')
     java = opts.java.resolve(strict=True)
@@ -84,6 +87,9 @@ def main():
             jars.append(opts.diorama)
     for jar in jars:
         shutil.copyfile(jar, mods / jar.name)
+    if opts.shader_archive:
+        (game / 'shaderpacks').mkdir()
+        shutil.copyfile(opts.shader_archive, game / 'shaderpacks' / opts.shader_archive.name)
     if opts.inventory_return:
         (game / 'config').mkdir()
         (game / 'config/waystones-common.toml').write_text('[inventoryButton]\ninventoryButton = "NEAREST"\n', encoding='utf-8')
@@ -137,8 +143,9 @@ def main():
             code = proc.wait()
     text = base.read(log)
     events = dict(line.split('\t', 1) for line in base.read(game / 'evidence/events.tsv').splitlines())
-    addon_errors = [line for line in text.splitlines() if ('/ERROR]' in line or '/FATAL]' in line)
-                    and ('waystones_better_ui' in line.lower() or 'waystonesbetterui' in line.lower())]
+    addon_errors = [line for line in text.splitlines()
+                    if ('/ERROR]' in line or '/FATAL]' in line or line.lstrip().startswith('at '))
+                    and ('waystones_better_ui' in line.lower() or 'io.github.perarisu.waystonesbetterui.' in line.lower())]
     report = {'forge': '1.20.1-47.4.28', 'java': java_version, 'language': opts.language, 'baseline': opts.baseline,
               'resolution': resolution, 'requested_gui_scale': gui_scale, 'inventory_return': opts.inventory_return,
               'log_counts': {level: text.count('/' + level + ']') for level in ['WARN', 'ERROR', 'FATAL']},
@@ -149,7 +156,8 @@ def main():
               'probe': base.read(result_file).strip(), 'observations': events,
               'screenshots': sorted(p.name for p in (game / 'evidence').glob('*.png'))}
     report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started
-                        and report['server_saved'] and not addon_errors and events.get('gui_scale') == str(float(gui_scale)))
+                        and report['server_saved'] and not addon_errors and report['log_counts']['FATAL'] == 0
+                        and events.get('gui_scale') == str(float(gui_scale)))
     if opts.inventory_return:
         report['passed'] = report['passed'] and all('inventory_' + side + '_' + action in events
                                                    for side in ('client', 'server') for action in ('cancel', 'confirm'))

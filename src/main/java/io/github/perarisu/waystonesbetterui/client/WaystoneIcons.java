@@ -40,7 +40,11 @@ public final class WaystoneIcons {
         event.registerReloadListener(new SimplePreparableReloadListener<List<ResourceLocation>>() {
             @Override
             protected List<ResourceLocation> prepare(ResourceManager manager, ProfilerFiller profiler) {
-                return manager.listResources("textures", id -> id.getPath().endsWith(".png"))
+                // Some mod packs enumerate non-Minecraft filenames. Reject them before the
+                // resource manager builds the corresponding .mcmeta locations.
+                return manager.listResources("textures", id -> id.getPath().endsWith(".png")
+                                && ResourceLocation.isValidPath(id.getPath())
+                                && ResourceLocation.isValidNamespace(id.getNamespace()))
                         .keySet().stream().sorted().toList();
             }
 
