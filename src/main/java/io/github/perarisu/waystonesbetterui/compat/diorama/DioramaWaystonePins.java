@@ -3,7 +3,9 @@ package io.github.perarisu.waystonesbetterui.compat.diorama;
 import dev.diorama.Projection;
 import dev.diorama.render.Circle;
 import dev.diorama.render.MapViewport;
+import dev.diorama.render.Pins;
 import dev.diorama.waypoint.Waypoint;
+import dev.diorama.waypoint.WaypointOverlay.Pin;
 import io.github.perarisu.waystonesbetterui.client.WaystoneBrowserScreen;
 import io.github.perarisu.waystonesbetterui.client.WaystoneIcons;
 import io.github.perarisu.waystonesbetterui.client.map.MapTravelClient;
@@ -17,6 +19,9 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import net.blay09.mods.waystones.api.IWaystone;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -50,6 +55,46 @@ public final class DioramaWaystonePins {
         int hash = id.hashCode() * 0x9E3779B9;
         float hue = (hash >>> 8) / 16777216f;
         return 0xFF000000 | Mth.hsvToRgb(hue, 0.62f, 1f);
+    }
+
+    public static void drawLabels(GuiGraphics graphics, MapViewport.View view, List<Pin> pins, Pin hovered) {
+        if (view.zoom() < 2 && hovered == null) return;
+        Font font = Minecraft.getInstance().font;
+        List<ScreenRectangle> occupied = new ArrayList<>(pins.size());
+        List<Pin> labels = new ArrayList<>();
+        for (Pin pin : pins) {
+            boolean ours = texture(pin.waypoint()) != null;
+            int radius = ours ? (iconSide(true, pin.scale()) + 1) / 2 + 1
+                    : (int)Math.ceil(Pins.reach(pin.waypoint(), (int)pin.size()) * pin.scale());
+            occupied.add(new ScreenRectangle(Math.round(pin.x()) - radius, Math.round(pin.headY()) - radius,
+                    radius * 2, radius * 2));
+            if (pin.clamped() || (pin != hovered && view.zoom() < 2)) continue;
+            if (ours) {
+                if (pin == hovered) labels.add(0, pin);
+                else labels.add(pin);
+            } else if (pin == hovered || !Pins.showsIcon(pin.waypoint())) {
+                occupied.add(labelBox(pin, font.width(pin.waypoint().shownName()), 0));
+            }
+        }
+        for (Pin pin : labels) {
+            String name = pin.waypoint().shownName();
+            int width = font.width(name);
+            for (int row = 0; row < 2; row++) {
+                ScreenRectangle box = labelBox(pin, width, row);
+                if (box.top() < view.y() || box.bottom() > view.y() + view.height()
+                        || box.left() < view.x() || box.right() > view.x() + view.width()) continue;
+                if (occupied.stream().anyMatch(box::overlaps)) continue;
+                graphics.fill(box.left(), box.top(), box.right(), box.bottom(), 0xA0000000);
+                graphics.drawString(font, name, box.left() + 2, box.top() + 1, 0xFFFFFFFF, false);
+                occupied.add(box);
+                break;
+            }
+        }
+    }
+
+    private static ScreenRectangle labelBox(Pin pin, int width, int row) {
+        int top = Math.round(pin.y() + 3 * pin.scale()) - 1 + row * 12;
+        return new ScreenRectangle(Math.round(pin.x() - width / 2f) - 2, top, width + 4, 10);
     }
 
     public List<Waypoint> appendTo(List<Waypoint> original, String shownDimension) {
