@@ -126,8 +126,8 @@ public final class WaystoneInteractionProbe {
         command("experience add @a 40 levels");
         invoke(serverPlayer, "m_8999_", invoke(server, "m_129783_"), 0.5, 64.0, 10.2, 180f, 12f);
         stone(0, "waystone", "Amber Camp", true);
-        stone(12, "waystone", "Mountain Pass", true);
-        stone(26, "waystone", "Pine Ridge", true);
+        stone(12, "mossyWaystone", "Mountain Pass", true);
+        stone(26, "blackstoneWaystone", "Pine Ridge", true);
         stone(42, "sharestone", "Violet Dock", false);
         stone(55, "sharestone", "Coral Gate", false);
         invoke(type(WS + "core.WaystoneSyncManager"), "sendActivatedWaystones", serverPlayer);
@@ -777,6 +777,10 @@ public final class WaystoneInteractionProbe {
         });
         String savedIcon = testMapEditor(map, target);
         screenshot("map-customized");
+        on(client, () -> {
+            MapPinChecks.verifyRenderedIcon(targetPin(map, target), "map-customized");
+            return null;
+        });
         MapView beforeDrag = on(client, () -> mapView(map));
         pointAtPin(map, target, true);
         await("drag panned without opening travel", client, () -> activeScreen() == map && !mapView(map).equals(beforeDrag));

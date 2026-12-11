@@ -44,6 +44,11 @@ final class MapPinChecks {
         List<?> knownPoints = checks.knownPoints();
         checks.verifyColors(knownPoints);
         checks.verifyHitArea(pin, knownPoints);
+        checks.verifyOutline(pin, "map-pins");
+    }
+
+    static void verifyRenderedIcon(Object pin, String screenshot) throws Exception {
+        new MapPinChecks(pin).verifyOutline(pin, screenshot);
     }
 
     private void verifyVisibility() throws Exception {
@@ -85,12 +90,18 @@ final class MapPinChecks {
         float scale = (float) pinType.getMethod("scale").invoke(pin);
         int size = Math.round((float) pinType.getMethod("size").invoke(pin));
         int side = (int) bridge.getMethod("iconSide", boolean.class, float.class).invoke(null, true, scale);
-        require(side == Math.round(40 * scale), "fullscreen waystone must render at 2.5x the original 16 texels");
+        require(side == Math.round(24 * scale), "fullscreen waystone must render at 60% of the previous 40 GUI pixels");
+        Method iconSide = bridge.getMethod("iconSide", boolean.class, float.class);
+        for (float setting : new float[] {0.25f, 0.5f, 2f / 3, 1f, 1.5f, 2f}) {
+            require((int) iconSide.invoke(null, true, setting) == Math.round(24 * setting), "map scale " + setting);
+            require((int) iconSide.invoke(null, false, setting) == Math.round(16 * setting), "minimap scale " + setting);
+        }
         Class<?> art = pinType.getClassLoader().loadClass("dev.diorama.render.Pins");
         float head = (float) art.getMethod("headAbove", point.getClass(), int.class).invoke(null, point, size);
-        require(head == 22f, "label clearance for the enlarged waystone");
-        int left = Math.round(x - side / 2f);
-        int top = Math.round(y - side / 2f);
+        int extent = side + 4;
+        require(Math.abs(head * scale - extent / 2f) < 0.001, "label clearance includes the two outside pixels");
+        int left = Math.round(x - extent / 2f);
+        int top = Math.round(y - extent / 2f);
         Method under = overlay.getMethod("under", List.class, double.class, double.class);
         var id = point.getClass().getField("id");
         Object other = knownPoints.get(0);
@@ -100,17 +111,21 @@ final class MapPinChecks {
         Object stacked = pinType.getConstructor(point.getClass(), float.class, float.class, float.class, float.class, boolean.class)
                 .newInstance(other, x, pinType.getMethod("y").invoke(pin), (float) size, scale, pinType.getMethod("clamped").invoke(pin));
         verifyTopmost(under, pin, stacked, x, y);
-        for (double cornerX : new double[] {left + 0.5, left + side - 0.5}) {
-            for (double cornerY : new double[] {top + 0.5, top + side - 0.5}) {
+        for (double cornerX : new double[] {left + 0.5, left + extent - 0.5}) {
+            for (double cornerY : new double[] {top + 0.5, top + extent - 0.5}) {
                 require(under.invoke(null, List.of(pin), cornerX, cornerY) == pin,
                         "missed icon corner " + cornerX + "," + cornerY);
                 verifyTopmost(under, pin, stacked, cornerX, cornerY);
             }
         }
-        require(under.invoke(null, List.of(pin), (double) x, y + 0.8 * side) == null, "label below icon should not travel");
-        record("map_hit_area", "scale=" + scale + ", side=" + side + ", headAbove=" + head + ", 4 corners hit, label excluded");
+        for (double outsideX : new double[] {left - 0.1, left + extent}) {
+            require(under.invoke(null, List.of(pin), outsideX, (double) y) == null, "outside horizontal edge " + outsideX);
+        }
+        for (double outsideY : new double[] {top - 0.1, top + extent, top + extent + 3.0}) {
+            require(under.invoke(null, List.of(pin), (double) x, outsideY) == null, "outside vertical edge or label " + outsideY);
+        }
+        record("map_hit_area", "scale=" + scale + ", side=" + side + ", extent=" + extent + ", 4 outer corners hit, edges and label excluded");
         record("map_overlap", "center and four corners select the last drawn of two managed pins in both orders");
-        verifyOutline(side);
     }
 
     private static void verifyTopmost(Method under, Object first, Object second, double x, double y) throws Exception {
@@ -142,28 +157,36 @@ final class MapPinChecks {
         record("map_outline_colors", colors);
     }
 
-    private void verifyOutline(int side) throws Exception {
+    private void verifyOutline(Object pin, String screenshot) throws Exception {
+        float scale = (float) pin.getClass().getMethod("scale").invoke(pin);
+        int side = Math.round(24 * scale);
+        int extent = side + 4;
+        int left = Math.round((float) pin.getClass().getMethod("x").invoke(pin) - extent / 2f);
+        int top = Math.round((float) pin.getClass().getMethod("headY").invoke(pin) - extent / 2f);
+        int color = point.getClass().getField("color").getInt(point);
+        BufferedImage frame = ImageIO.read(Path.of("evidence", screenshot + ".png").toFile());
         ClassLoader game = bridge.getClassLoader();
         Class<?> resource = game.loadClass("net.minecraft.resources.ResourceLocation");
         Object icon = bridge.getMethod("texture", point.getClass()).invoke(null, point);
         Class<?> outline = game.loadClass(bridge.getPackageName() + ".WaystoneOutline");
         var shape = game.loadClass(outline.getName() + "$Shape").getDeclaredConstructor(resource, int.class);
         shape.setAccessible(true);
-        var masks = outline.getDeclaredField("MASKS");
-        masks.setAccessible(true);
-        Map<?, ?> rendered = (Map<?, ?>) masks.get(null);
+        var atlases = outline.getDeclaredField("ATLASES");
+        atlases.setAccessible(true);
+        Map<?, ?> rendered = (Map<?, ?>) atlases.get(null);
         Object entry = rendered.get(shape.newInstance(icon, side));
         require(entry instanceof Optional<?> mask && mask.isPresent(), "missing rendered outline for " + icon);
         Object client = WaystoneInteractionProbe.client;
+        Object window = client.getClass().getMethod("m_91268_").invoke(client);
+        int gui = (int) Math.round((double) window.getClass().getMethod("m_85449_").invoke(window));
         Object textures = client.getClass().getMethod("m_91097_").invoke(client);
         Object texture = textures.getClass().getMethod("m_118506_", resource).invoke(textures, ((Optional<?>) entry).orElseThrow());
         Class<?> dynamic = game.loadClass("net.minecraft.client.renderer.texture.DynamicTexture");
         require(dynamic.isInstance(texture), "registered mask must be a dynamic texture");
         Object pixels = dynamic.getMethod("m_117991_").invoke(texture);
         require(pixels != null, "missing native mask pixels");
-        int extent = side + 2;
-        require((int) pixels.getClass().getMethod("m_84982_").invoke(pixels) == extent
-                && (int) pixels.getClass().getMethod("m_85084_").invoke(pixels) == extent, "one-pixel margin on all sides");
+        require((int) pixels.getClass().getMethod("m_84982_").invoke(pixels) == extent * 2
+                && (int) pixels.getClass().getMethod("m_85084_").invoke(pixels) == extent, "aligned icon and mask with two-pixel margins");
         Object resources = client.getClass().getMethod("m_91098_").invoke(client);
         Method open = game.loadClass("net.minecraft.server.packs.resources.ResourceProvider").getMethod("m_215595_", resource);
         BufferedImage source;
@@ -172,18 +195,48 @@ final class MapPinChecks {
         }
         require(source != null, "failed to decode source icon " + icon);
         Method readPixel = pixels.getClass().getMethod("m_84985_", int.class, int.class);
-        int outlined = 0;
+        int inner = 0, outer = 0, core = 0;
         for (int row = 0; row < extent; row++) {
             for (int column = 0; column < extent; column++) {
-                int expected = edgePixel(source, side, column - 1, row - 1) ? 255 : 0;
-                int actual = (int) readPixel.invoke(pixels, column, row) >>> 24;
+                int x = column - 2, y = row - 2;
+                int original = sample(source, side, x, y);
+                int expected = expandedEdge(source, side, x, y) ? 255 : 0;
+                int actual = (int) readPixel.invoke(pixels, extent + column, row) >>> 24;
                 require(actual == expected, "mask alpha at " + column + "," + row + " expected " + expected + ", got " + actual);
-                if (actual == 255) outlined++;
+                if (expected == 255) {
+                    if ((original >>> 24) >= 26) inner++;
+                    else outer++;
+                } else if ((original >>> 24) == 255) {
+                    core++;
+                } else continue;
+                int rgb = expected == 255 ? color : original;
+                checkFrame(frame, (left + column) * gui, (top + row) * gui, gui, rgb);
             }
         }
-        require(outlined > 0 && outlined < extent * extent, "mask needs both opaque and transparent pixels");
-        record("map_outline_pixels", icon + ", " + extent + "x" + extent + " dynamic mask, " + outlined
-                + " opaque edge pixels, all other pixels transparent, 1 GUI pixel checked against the source PNG");
+        require(inner > 0 && outer > 0 && core > 0, "expected both sides of the outline and visible original artwork");
+        record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", core=" + core
+                + ", verified " + (inner + outer + core) * gui * gui + " framebuffer pixels");
+    }
+
+    private static void checkFrame(BufferedImage frame, int x, int y, int gui, int expected) {
+        for (int row = y; row < y + gui; row++) {
+            for (int col = x; col < x + gui; col++) {
+                int actual = frame.getRGB(col, row);
+                if (actual != expected) {
+                    throw new AssertionError(String.format("frame at %d,%d expected %08X, got %08X", col, row, expected, actual));
+                }
+            }
+        }
+    }
+
+    // Expand the previous one-pixel ring in all directions, independently of the production fill algorithm.
+    private static boolean expandedEdge(BufferedImage source, int side, int x, int y) {
+        for (int row = y - 1; row <= y + 1; row++) {
+            for (int col = x - 1; col <= x + 1; col++) {
+                if (edgePixel(source, side, col, row)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean edgePixel(BufferedImage source, int side, int x, int y) {
@@ -197,10 +250,14 @@ final class MapPinChecks {
     }
 
     private static boolean occupied(BufferedImage source, int side, int x, int y) {
-        if (x < 0 || y < 0 || x >= side || y >= side) return false;
+        return (sample(source, side, x, y) >>> 24) >= 26;
+    }
+
+    private static int sample(BufferedImage source, int side, int x, int y) {
+        if (x < 0 || y < 0 || x >= side || y >= side) return 0;
         int sourceX = (int) ((x + 0.5) * source.getWidth() / side);
         int sourceY = (int) ((y + 0.5) * source.getHeight() / side);
-        return (source.getRGB(sourceX, sourceY) >>> 24) >= 26;
+        return source.getRGB(sourceX, sourceY);
     }
 
     private static void require(boolean valid, String message) {
