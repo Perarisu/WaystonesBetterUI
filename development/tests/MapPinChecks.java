@@ -195,39 +195,66 @@ final class MapPinChecks {
         }
         require(source != null, "failed to decode source icon " + icon);
         Method readPixel = pixels.getClass().getMethod("m_84985_", int.class, int.class);
+        boolean thin = !hasInterior(source, side);
         int inner = 0, outer = 0, core = 0, covered = 0;
         for (int row = 0; row < extent; row++) {
             for (int column = 0; column < extent; column++) {
                 int x = column - 2, y = row - 2;
                 int original = sample(source, side, x, y);
                 int expected = expandedEdge(source, side, x, y) ? 255 : 0;
+                if (thin && (original >>> 24) >= 26) expected = 64;
                 int actual = (int) readPixel.invoke(pixels, extent + column, row) >>> 24;
                 require(actual == expected, "mask alpha at " + column + "," + row + " expected " + expected + ", got " + actual);
-                if (expected == 255) {
+                if (expected != 0) {
                     if ((original >>> 24) >= 26) inner++;
                     else outer++;
-                } else if ((original >>> 24) == 255) {
+                }
+                if (expected < 255) {
+                    if ((original >>> 24) != 255) continue;
                     core++;
-                } else continue;
+                }
                 int rgb = expected == 255 ? color : original;
-                covered += checkFrame(frame, normal, (left + column) * gui, (top + row) * gui, gui, rgb);
+                if (expected == 64) rgb = tinted(original, color);
+                covered += checkFrame(frame, normal, (left + column) * gui, (top + row) * gui, gui, rgb, expected == 64);
             }
         }
         require(inner > 0 && outer > 0 && core > 0, "expected both sides of the outline and visible original artwork");
-        record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", core=" + core
-                + ", verified " + (inner + outer + core) * gui * gui + " framebuffer pixels, radar=" + radar
+        int verified = thin ? outer + core : inner + outer + core;
+        record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", artwork=" + core
+                + ", thin=" + thin + ", verified " + verified * gui * gui + " framebuffer pixels, radar=" + radar
                 + ", changed under foreground=" + covered);
     }
 
-    private static int checkFrame(BufferedImage frame, BufferedImage normal, int x, int y, int gui, int expected) {
+    private static boolean hasInterior(BufferedImage source, int side) {
+        for (int y = 0; y < side; y++) {
+            for (int x = 0; x < side; x++) {
+                if (occupied(source, side, x, y) && !expandedEdge(source, side, x, y)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int tinted(int original, int color) {
+        int result = 0xFF000000;
+        for (int shift = 0; shift < 24; shift += 8) {
+            int channel = ((original >> shift & 255) * 191 + (color >> shift & 255) * 64 + 127) / 255;
+            result |= channel << shift;
+        }
+        return result;
+    }
+
+    private static int checkFrame(BufferedImage frame, BufferedImage normal, int x, int y, int gui, int expected, boolean blended) {
         int covered = 0;
         for (int row = y; row < y + gui; row++) {
             for (int col = x; col < x + gui; col++) {
                 int actual = frame.getRGB(col, row);
-                if (actual != expected) {
-                    throw new AssertionError(String.format("frame at %d,%d expected %08X, got %08X", col, row, expected, actual));
+                // A GPU may round blended channels by one level. Opaque stroke and artwork must match exactly.
+                for (int shift = 0; shift < 24; shift += 8) {
+                    if (Math.abs((actual >> shift & 255) - (expected >> shift & 255)) > (blended ? 1 : 0)) {
+                        throw new AssertionError(String.format("frame at %d,%d expected %08X, got %08X", col, row, expected, actual));
+                    }
                 }
-                if (normal.getRGB(col, row) != expected) covered++;
+                if (normal.getRGB(col, row) != actual) covered++;
             }
         }
         return covered;

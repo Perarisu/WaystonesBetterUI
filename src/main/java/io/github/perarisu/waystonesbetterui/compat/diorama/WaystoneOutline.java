@@ -83,15 +83,29 @@ public final class WaystoneOutline {
                 }
             }
             // Cut out only the interior. The colored layer covers the first solid pixel and two outside.
+            boolean hasInterior = false;
             for (int y = PADDING; y < extent - PADDING; y++) {
                 for (int x = PADDING; x < extent - PADDING; x++) {
-                    if (interior(atlas, x, y)) atlas.setPixelRGBA(extent + x, y, 0);
+                    if (interior(atlas, x, y)) {
+                        atlas.setPixelRGBA(extent + x, y, 0);
+                        hasInterior = true;
+                    }
                 }
             }
+            // A thin custom glyph can consist entirely of edge pixels. Tint its strokes instead of erasing them.
+            if (!hasInterior) softenInnerEdge(atlas, extent);
             return Optional.of(client.getTextureManager().register("waystones_better_ui/outline", new DynamicTexture(atlas)));
         } catch (IOException exception) {
             LogUtils.getLogger().warn("Cannot load waystone outline for {}", shape.icon(), exception);
             return Optional.empty();
+        }
+    }
+
+    private static void softenInnerEdge(NativeImage atlas, int extent) {
+        for (int y = PADDING; y < extent - PADDING; y++) {
+            for (int x = PADDING; x < extent - PADDING; x++) {
+                if ((atlas.getPixelRGBA(x, y) >>> 24) >= MIN_ALPHA) atlas.setPixelRGBA(extent + x, y, 0x40FFFFFF);
+            }
         }
     }
 
