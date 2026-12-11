@@ -6,10 +6,11 @@ issueTrackerURL="https://github.com/Perarisu/WaystonesBetterUI/issues"
 [[mods]]
 modId="waystones_better_ui"
 version="@MOD_VERSION@"
-displayName="Waystones – Better UI"
+displayName="Waystones – Better UI (传送石碑-更好的界面)"
 displayURL="https://github.com/Perarisu/WaystonesBetterUI"
 authors="Perarisu"
-description='''An independent Forge add-on for Waystones. 传送石碑-更好的界面。'''
+description='''Search and organize your destinations when using waystones and sharestones.
+在石碑或共享石碑的传送界面搜索、收藏和整理目的地。'''
 
 [[dependencies.waystones_better_ui]]
 modId="minecraft"

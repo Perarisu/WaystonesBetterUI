@@ -65,5 +65,17 @@ tasks.withType(AbstractArchiveTask).configureEach {
 
 tasks.named('jar') {
     from('LICENSE') { into 'META-INF' }
+    from('THIRD_PARTY.md') { into 'META-INF' }
     finalizedBy 'reobfJar'
 }
+
+def browserRegression = tasks.register('browserRegression', JavaExec) {
+    group = 'verification'
+    description = 'Exercises the waystone browser model and pointer gestures on Java 17.'
+    dependsOn 'testClasses'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    classpath = files(sourceSets.test.output, sourceSets.main.output)
+    mainClass = 'io.github.perarisu.waystonesbetterui.client.WaystoneBrowserRegression'
+}
+
+tasks.named('check') { dependsOn browserRegression }

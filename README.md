@@ -2,11 +2,14 @@
 
 面向 Minecraft **1.20.1 / Forge** 的独立 Waystones 附属模组，计划在 **CurseForge** 分发。首版面向单人世界与多人服务器，玩家和整合包作者可按需选配地图。
 
-**开发状态**　`0.1.0-dev` 已建立 Forge 入口和依赖配置。首个玩家版本待发布。
+**0.1.1 试玩版**　右键已激活的普通石碑或共享石碑，即可使用新的目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
 
-## 首版计划
+## 石碑界面
 
-- **石碑界面**　普通石碑和共享石碑共用搜索、维度筛选、收藏和排序交互，显示传送费用与不可用原因。界面参考 Duelcraft 3.1.0 中 hanzo 的石碑浏览器。
+按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。石碑浏览器由 hanzo 的 Duelcraft 3.1.0 实现经授权移植。
+
+## 后续计划
+
 - **全屏地图**　用玩家设置的大地图键打开地图，单击已知石碑，进入选中该石碑的传送界面。确认传送时沿用服务端的来源、费用、冷却和跨维规则。
 - **石碑休整**　靠近有效石碑并脱离战斗后逐渐恢复，距离、间隔和恢复量由服务器配置。
 
@@ -33,7 +36,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.1.0-dev.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.1.1.jar
 ```
 
 ## CurseForge distribution

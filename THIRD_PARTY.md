@@ -4,7 +4,7 @@ Waystones – Better UI is maintained by Perarisu. The MIT license in this repos
 
 | Project | Role and attribution |
 | --- | --- |
-| Duelcraft 3.1.0, by hanzo | Reference for the Waystones destination browser. The author has authorized the extraction of the UI for this project. The upstream JAR identifies its license as All Rights Reserved. Any adapted source or assets retain their applicable permission and attribution. |
+| Duelcraft 3.1.0, by hanzo | The destination browser in `src/main/java/io/github/perarisu/waystonesbetterui/client/` and its UI translations are adapted with the author's permission. The upstream JAR identifies its license as All Rights Reserved. The upstream material retains its original attribution and applicable terms. |
 | TeleMap Core 1.4.0 and TeleMap for Waystones 1.2.2, by Scarlet Castle Code | References for displaying waystone destinations on a map. Both reference JARs include the MIT license. |
 | Waystones and Balm | Runtime dependencies distributed by their respective projects. [Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones) · [Balm](https://www.curseforge.com/minecraft/mc-mods/balm) |
 | Diorama, by SunkenInTime | Upstream project for the planned Diorama full-screen map adapter. [Diorama](https://github.com/SunkenInTime/diorama) |
