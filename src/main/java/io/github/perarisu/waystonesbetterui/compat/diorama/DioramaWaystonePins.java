@@ -16,7 +16,9 @@ import net.minecraft.core.BlockPos;
 
 /** Transient, per-screen pins. The native layout supplies projection, visibility, labels and hit boxes. */
 public final class DioramaWaystonePins {
-    private static final String ICON = "waystones_better_ui:waystone";
+    private static final Map<Waypoint, net.minecraft.resources.ResourceLocation> TEXTURES = new java.util.WeakHashMap<>();
+
+    public static net.minecraft.resources.ResourceLocation texture(Waypoint point) { return TEXTURES.get(point); }
     private final Map<UUID, Waypoint> pins = new LinkedHashMap<>();
     private Object level;
     private String dimension;
@@ -52,11 +54,11 @@ public final class DioramaWaystonePins {
                 Waypoint p = new Waypoint();
                 p.id = key;
                 p.kind = Waypoint.Kind.WAYSTONE;
-                p.icon = ICON;
                 p.color = 0xFF36836D;
                 return p;
             });
             BlockPos pos = stone.getPos();
+            TEXTURES.put(pin, io.github.perarisu.waystonesbetterui.client.WaystoneIcons.resolve(stone));
             pin.x = pos.getX();
             pin.y = pos.getY();
             pin.z = pos.getZ();

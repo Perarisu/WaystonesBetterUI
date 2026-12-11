@@ -4,6 +4,6 @@
   "package": "io.github.perarisu.waystonesbetterui.compat.diorama.mixin",
   "plugin": "io.github.perarisu.waystonesbetterui.compat.diorama.DioramaMixinGate",
   "compatibilityLevel": "JAVA_17",
-  "client": ["DioramaMapScreenMixin"],
+  "client": ["DioramaMapScreenMixin", "DioramaMinimapMixin", "DioramaPinArtMixin"],
   "injectors": { "defaultRequire": 1 }
 }

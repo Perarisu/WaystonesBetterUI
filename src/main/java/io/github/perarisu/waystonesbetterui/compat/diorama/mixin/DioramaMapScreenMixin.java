@@ -37,4 +37,15 @@ abstract class DioramaMapScreenMixin {
             cir.setReturnValue(true);
         }
     }
+
+    @Inject(method = "openMenu", at = @At("HEAD"), cancellable = true)
+    private void waystonesBetterUi$edit(double x, double y, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        MapScreen screen = (MapScreen)(Object)this;
+        var hit = WaypointOverlay.under(screen.pins(), x, y);
+        if (hit == null || hit.waypoint().kind != Waypoint.Kind.WAYSTONE) return;
+        MapTravelClient.targets().stream().filter(s -> s.getWaystoneUid().equals(hit.waypoint().id)).findFirst().ifPresent(s -> {
+            io.github.perarisu.waystonesbetterui.client.WaystoneEditor.open(s);
+            ci.cancel();
+        });
+    }
 }
