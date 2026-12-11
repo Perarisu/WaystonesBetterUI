@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "Use",
   "gui.waystones_better_ui.no_icons": "No matching icons",
   "gui.waystones_better_ui.personal_alias": "Personal name (only you can see it)",
+  "gui.waystones_better_ui.checking_access": "Checking edit permission…",
   "gui.waystones_better_ui.edit_permission_changed": "Move closer and check edit permissions",
   "gui.waystones_better_ui.icon_save_failed": "Could not save personal settings",
   "gui.waystones_better_ui.confirm_travel": "Confirm Travel",

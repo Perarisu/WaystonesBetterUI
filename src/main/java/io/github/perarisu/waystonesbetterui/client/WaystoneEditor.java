@@ -1,8 +1,11 @@
 package io.github.perarisu.waystonesbetterui.client;
 
+import io.github.perarisu.waystonesbetterui.EditAccessNetwork;
 import java.util.Objects;
+import java.util.UUID;
 import net.blay09.mods.balm.api.Balm;
 import net.blay09.mods.waystones.api.IWaystone;
+import net.blay09.mods.waystones.config.WaystonesConfig;
 import net.blay09.mods.waystones.core.PlayerWaystoneManager;
 import net.blay09.mods.waystones.core.WaystoneEditPermissions;
 import net.blay09.mods.waystones.core.WaystoneTypes;
@@ -21,7 +24,9 @@ import net.minecraftforge.client.ForgeHooksClient;
 public final class WaystoneEditor extends WaystonePanel {
     private final IWaystone stone;
     private final boolean container;
-    private final boolean personalAlias;
+    private boolean personalAlias;
+    private UUID permissionRequest;
+    private int permissionTicks;
     private final String originalName;
     private final boolean originalVisibility;
     private String draftName;
@@ -45,7 +50,25 @@ public final class WaystoneEditor extends WaystonePanel {
         selected = WaystoneIcons.choice(stone);
     }
     public static void open(IWaystone stone) {
-        ForgeHooksClient.pushGuiLayer(Minecraft.getInstance(), new WaystoneEditor(stone, false));
+        var mc = Minecraft.getInstance();
+        var editor = new WaystoneEditor(stone, false);
+        if (!editor.personalAlias && WaystonesConfig.getActive().restrictions.restrictRenameToOwner
+                && !mc.player.getAbilities().instabuild) {
+            editor.permissionRequest = UUID.randomUUID();
+        }
+        ForgeHooksClient.pushGuiLayer(mc, editor);
+        if (editor.permissionRequest != null && (mc.getConnection() == null || !EditAccessNetwork.request(
+                mc.getConnection().getConnection(), editor.permissionRequest, stone.getWaystoneUid()))) {
+            receiveAccess(editor.permissionRequest, false);
+        }
+    }
+
+    public static void receiveAccess(UUID request, boolean allowed) {
+        if (!(Minecraft.getInstance().screen instanceof WaystoneEditor editor) || !request.equals(editor.permissionRequest)) return;
+        editor.permissionRequest = null;
+        editor.personalAlias = !allowed || !editor.canEdit();
+        if (editor.personalAlias) editor.draftName = Objects.requireNonNullElse(WaystoneIcons.alias(editor.stone), editor.originalName);
+        editor.rebuildWidgets();
     }
     private boolean canEdit() {
         var mc = Minecraft.getInstance();
@@ -58,7 +81,10 @@ public final class WaystoneEditor extends WaystonePanel {
                 && PlayerWaystoneManager.mayEditGlobalWaystones(minecraft.player);
     }
 
-    private Component nameLabel() { return label(personalAlias ? "personal_alias" : "stone_name"); }
+    private Component nameLabel() {
+        if (permissionRequest != null) return label("checking_access");
+        return label(personalAlias ? "personal_alias" : "stone_name");
+    }
 
     @Override protected void init() {
         boolean ordinary = WaystoneTypes.WAYSTONE.equals(stone.getWaystoneType());
@@ -69,7 +95,8 @@ public final class WaystoneEditor extends WaystonePanel {
         name = addRenderableWidget(new OreTextField(font, x + 44, y + 50, w - 60, 10, nameLabel(), false));
         name.setMaxLength(255);
         name.setValue(draftName);
-        setInitialFocus(name);
+        name.active = tile.active = permissionRequest == null;
+        if (name.active) setInitialFocus(name);
         if (ordinary) addVisibilityToggle();
         int captionWidth = Math.max(font.width(label("cancel")), font.width(label("save")));
         int buttonWidth = Math.min(w / 4, Math.max(60, captionWidth + 12));
@@ -78,7 +105,7 @@ public final class WaystoneEditor extends WaystonePanel {
         save = action(w - 12 - buttonWidth, buttonWidth, label("save"), true, this::save);
         locationWidth = cancelX - 20;
         location = WaystoneBrowserScreen.location(stone);
-        save.active = personalAlias || !draftName.isBlank();
+        save.active = name.active && (personalAlias || !draftName.isBlank());
         name.setResponder(value -> {
             draftName = value;
             save.active = personalAlias || !value.isBlank();
@@ -111,7 +138,7 @@ public final class WaystoneEditor extends WaystonePanel {
                         active ? OreUiPaint.TEXT : OreUiPaint.MUTED, 1);
             }
         };
-        toggle.active = canChangeVisibility();
+        toggle.active = permissionRequest == null && canChangeVisibility();
         addRenderableWidget(toggle);
     }
 
@@ -133,6 +160,7 @@ public final class WaystoneEditor extends WaystonePanel {
     }
 
     @Override public void tick() {
+        if (permissionRequest != null && ++permissionTicks >= 100) receiveAccess(permissionRequest, false);
         name.tick();
     }
 
@@ -153,8 +181,6 @@ public final class WaystoneEditor extends WaystonePanel {
         String alias = currentAlias;
         if (personalAlias) {
             alias = draftName.isBlank() || draftName.equals(originalName) ? null : draftName;
-        } else if (rename) {
-            alias = null;
         }
         if (!Objects.equals(selected, WaystoneIcons.choice(stone)) || !Objects.equals(alias, currentAlias)) {
             if (!WaystoneIcons.save(stone, selected, alias)) {
@@ -163,6 +189,7 @@ public final class WaystoneEditor extends WaystonePanel {
             }
         }
         if (rename || visibilityChanged) {
+            if (rename && currentAlias != null) WaystoneIcons.awaitRename(stone, draftName, currentAlias);
             Balm.getNetworking().sendToServer(new EditWaystoneMessage(stone.getWaystoneUid(), draftName, visible));
         }
         onClose();

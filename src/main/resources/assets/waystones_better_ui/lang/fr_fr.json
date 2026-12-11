@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "Choisir",
   "gui.waystones_better_ui.no_icons": "Aucune icône correspondante",
   "gui.waystones_better_ui.personal_alias": "Alias personnel (visible par vous seul)",
+  "gui.waystones_better_ui.checking_access": "Vérification des droits de modification…",
   "gui.waystones_better_ui.edit_permission_changed": "Rapprochez-vous et vérifiez vos droits",
   "gui.waystones_better_ui.icon_save_failed": "Échec de la sauvegarde des préférences",
   "gui.waystones_better_ui.confirm_travel": "Confirmer la téléportation",

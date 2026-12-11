@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "选用",
   "gui.waystones_better_ui.no_icons": "没有匹配的图标",
   "gui.waystones_better_ui.personal_alias": "个人别名（仅自己可见）",
+  "gui.waystones_better_ui.checking_access": "正在核对编辑权限…",
   "gui.waystones_better_ui.edit_permission_changed": "请靠近石碑并确认编辑权限",
   "gui.waystones_better_ui.icon_save_failed": "个人设置保存失败",
   "gui.waystones_better_ui.confirm_travel": "确认传送",

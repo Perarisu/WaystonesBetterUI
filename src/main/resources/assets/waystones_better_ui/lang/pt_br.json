@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "Usar",
   "gui.waystones_better_ui.no_icons": "Nenhum ícone encontrado",
   "gui.waystones_better_ui.personal_alias": "Apelido pessoal (só você pode ver)",
+  "gui.waystones_better_ui.checking_access": "Verificando permissão de edição…",
   "gui.waystones_better_ui.edit_permission_changed": "Aproxime-se e confira suas permissões",
   "gui.waystones_better_ui.icon_save_failed": "Erro ao salvar as preferências pessoais",
   "gui.waystones_better_ui.confirm_travel": "Confirmar teletransporte",

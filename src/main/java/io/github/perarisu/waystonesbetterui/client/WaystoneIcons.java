@@ -6,10 +6,15 @@ import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.nio.file.*;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.blay09.mods.waystones.api.IWaystone;
 import net.blay09.mods.waystones.api.WaystoneStyles;
+import net.blay09.mods.waystones.core.WaystoneManager;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +38,8 @@ public final class WaystoneIcons {
     private static Path file;
     private static JsonObject choices, styles, aliases;
     private static boolean writable, dirty;
+    private record Rename(String expectedName, String previousAlias, long expires) {}
+    private static final Map<UUID, Rename> pendingRenames = new HashMap<>();
 
     private WaystoneIcons() {}
 
@@ -73,6 +80,7 @@ public final class WaystoneIcons {
         var mc = Minecraft.getInstance();
         if (choices != null && connection == mc.getConnection()) return;
         if (dirty) flush();
+        pendingRenames.clear();
         connection = mc.getConnection();
         choices = new JsonObject();
         styles = new JsonObject();
@@ -128,6 +136,23 @@ public final class WaystoneIcons {
         loadProfile();
         var entry = aliases.get(stone.getWaystoneUid().toString());
         return entry != null && entry.isJsonPrimitive() && !entry.getAsString().isBlank() ? entry.getAsString() : null;
+    }
+
+    static void awaitRename(IWaystone stone, String name, String alias) {
+        pendingRenames.put(stone.getWaystoneUid(), new Rename(name, alias, Util.getMillis() + 10_000));
+    }
+
+    // Waystones may silently reject a rename if permissions or distance changed in transit.
+    static void checkRenames() {
+        if (pendingRenames.isEmpty()) return;
+        loadProfile();
+        pendingRenames.entrySet().removeIf(entry -> {
+            Rename rename = entry.getValue();
+            if (Util.getMillis() >= rename.expires()) return true;
+            var synced = WaystoneManager.get(null).getWaystoneById(entry.getKey()).orElse(null);
+            if (synced == null || !rename.expectedName().equals(synced.getName())) return false;
+            return !rename.previousAlias().equals(alias(synced)) || save(synced, choice(synced), null);
+        });
     }
 
     static boolean save(IWaystone stone, ResourceLocation icon, String alias) {

@@ -108,7 +108,10 @@ public final class WaystoneInteractionProbe {
         openAndTravel(0, 26, "Amber Camp", "Pine Ridge", "Pine", "waystone");
         on(server, () -> { moveByStone(42); return null; });
         openAndTravel(42, 55, "Violet Dock", "Coral Gate", "Coral", "sharestone");
-        if (Files.exists(Path.of("test-inventory-return"))) testInventoryReturn();
+        if (Files.exists(Path.of("test-inventory-return"))) {
+            testInventoryReturn();
+            testRestrictedRename();
+        }
     }
 
     private static void setupStones() throws Exception {
@@ -251,9 +254,13 @@ public final class WaystoneInteractionProbe {
         record("list_favorites", destination + " starred, favorites only, all, unstar, empty favorites, all restored");
     }
 
-    private static String serverName(int x) throws Exception {
+    private static Object serverStone(int x) throws Exception {
         Object tile = invoke(invoke(server, "m_129783_"), "m_7702_", pos(x));
-        return (String) invoke(invoke(tile, "getWaystone"), "getName");
+        return invoke(tile, "getWaystone");
+    }
+
+    private static String serverName(int x) throws Exception {
+        return (String) invoke(serverStone(x), "getName");
     }
 
     private static void rowMenu(Object screen, String name) throws Exception {
@@ -388,6 +395,86 @@ public final class WaystoneInteractionProbe {
             await("inventory " + action + " on server", server, () -> arrival(serverPlayer, expectedX, "inventory_server_" + action));
             await("inventory " + action + " on client", client, () -> arrival(player, expectedX, "inventory_client_" + action));
         }
+    }
+
+    private static void restrictRenameToOwner() throws Exception {
+        Object restrictions = field(invoke(type(WS + "config.WaystonesConfig"), "getActive"), "restrictions");
+        restrictions.getClass().getField("restrictRenameToOwner").setBoolean(restrictions, true);
+    }
+
+    private static Object restrictedEditor(Object list, String row, boolean personal) throws Exception {
+        Object editor = on(client, () -> {
+            require(activeScreen() == list, "return to waystone list before editing");
+            rowMenu(list, row);
+            click(list, labeled(list, "edit"));
+            Object current = activeScreen();
+            checkEqual("WaystoneEditor", current.getClass().getSimpleName(), "restricted editor");
+            return current;
+        });
+        await("server permission for " + row, client, () -> activeScreen() == editor && field(editor, "permissionRequest") == null);
+        checkEqual(personal, on(client, () -> field(editor, "personalAlias")), "resolved ownership mode");
+        return editor;
+    }
+
+    private static void testRestrictedRename() throws Exception {
+        String original = "Pine Ridge";
+        String alias = "林间驿站";
+        String renamed = "松岭营地";
+        UUID id = on(server, () -> {
+            restrictRenameToOwner();
+            moveByStone(26);
+            Object stone = serverStone(26);
+            invoke(stone, "setOwnerUid", UUID.randomUUID());
+            require(!(boolean) invoke(stone, "isOwner", serverPlayer), "survival visitor at another player's waystone");
+            return (UUID) invoke(stone, "getWaystoneUid");
+        });
+        on(client, () -> { restrictRenameToOwner(); return null; });
+        await("survival visitor by Pine Ridge", client, () -> !(boolean) invoke(player, "m_7500_")
+                && Math.abs((double) invoke(player, "m_20185_") - 26.5) < 0.5
+                && Math.abs((double) invoke(player, "m_20189_") - 10.2) < 0.5);
+        Object list = openBrowser(26, original, "restricted");
+        Object visitor = restrictedEditor(list, original, true);
+        on(client, () -> {
+            changeName(visitor, original, alias, true);
+            click(visitor, labeled(visitor, "save"));
+            return null;
+        });
+        await("visitor alias in list", client, () -> activeScreen() == list && visibleDestinations(list).contains(alias));
+        Object reopened = restrictedEditor(list, alias, true);
+        on(client, () -> {
+            checkEqual(alias, invoke(field(reopened, "name"), "m_94155_"), "reopened visitor alias");
+            click(reopened, labeled(reopened, "cancel"));
+            return null;
+        });
+        on(server, () -> {
+            checkEqual(original, serverName(26), "visitor alias preserved the public name");
+            Object stone = serverStone(26);
+            invoke(stone, "setOwnerUid", invoke(serverPlayer, "m_20148_"));
+            require((boolean) invoke(stone, "isOwner", serverPlayer), "survival player now owns Pine Ridge");
+            return null;
+        });
+        record("restricted_visitor", "saved and reopened local " + alias + ", server kept " + original);
+        Object owner = restrictedEditor(list, alias, false);
+        on(client, () -> {
+            changeName(owner, original, renamed, false);
+            click(owner, labeled(owner, "save"));
+            Object pending = invoke(type(SCREEN), "waystoneName", field(owner, "stone"));
+            checkEqual(alias, invoke(pending, "getString"), "alias retained until server synchronization");
+            return null;
+        });
+        await("owner rename on server", server, () -> renamed.equals(serverName(26)));
+        long confirmed = System.nanoTime();
+        await("owner rename replaces alias", client, () -> {
+            long elapsed = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - confirmed);
+            require(elapsed <= 2000, "stale visitor alias two seconds after server rename");
+            Object manager = invoke(type(WS + "core.WaystoneManager"), "get", (Object) null);
+            Object stone = ((java.util.Optional<?>) invoke(manager, "getWaystoneById", id)).orElseThrow();
+            if (!renamed.equals(invoke(stone, "getName"))) return false;
+            if (!renamed.equals(invoke(invoke(type(SCREEN), "waystoneName", stone), "getString"))) return false;
+            record("restricted_owner", "server and display " + renamed + ", alias cleared within " + elapsed + " ms of observing server save");
+            return true;
+        });
+        await("owner rename closed the server menu", client, () -> activeScreen() == null);
     }
 
     private static Object openMap() throws Exception {

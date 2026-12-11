@@ -62,7 +62,9 @@ public final class WaystoneBrowserClient {
    @SubscribeEvent
    public static void endTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
       Minecraft mc = Minecraft.getInstance();
-      if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && mc.player != null && mc.player.tickCount % 40 == 0) {
+      if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || mc.player == null) return;
+      WaystoneIcons.checkRenames();
+      if (mc.player.tickCount % 40 == 0) {
          for (var stone : io.github.perarisu.waystonesbetterui.client.map.MapTravelClient.targets()) WaystoneIcons.material(stone);
          WaystoneIcons.flush();
       }

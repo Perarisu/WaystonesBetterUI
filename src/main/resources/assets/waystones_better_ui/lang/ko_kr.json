@@ -9,6 +9,7 @@
   "gui.waystones_better_ui.use_icon": "선택",
   "gui.waystones_better_ui.no_icons": "일치하는 아이콘 없음",
   "gui.waystones_better_ui.personal_alias": "개인 별명 (나에게만 표시)",
+  "gui.waystones_better_ui.checking_access": "편집 권한 확인 중…",
   "gui.waystones_better_ui.edit_permission_changed": "비석에 가까이 가서 편집 권한을 확인하세요",
   "gui.waystones_better_ui.icon_save_failed": "개인 설정을 저장할 수 없습니다",
   "gui.waystones_better_ui.confirm_travel": "순간이동 확인",
