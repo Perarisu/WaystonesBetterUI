@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "Dịch chuyển",
+  "map.waystones_better_ui.checking": "Đang kiểm tra điểm đến…",
+  "map.waystones_better_ui.inventory": "Dịch chuyển từ túi đồ",
+  "map.waystones_better_ui.source_required": "Hãy đến gần một bia đá đã kích hoạt để dịch chuyển tới đây.",
+  "map.waystones_better_ui.cooldown": "Sẵn sàng sau %s giây",
+  "map.waystones_better_ui.need_xp": "Cần %s cấp kinh nghiệm",
+  "map.waystones_better_ui.unavailable": "Hiện không thể đến địa điểm này.",
+  "map.waystones_better_ui.expired": "Chọn lại bia đá để cập nhật chi phí.",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "Bia Dịch Chuyển",
   "gui.waystones_better_ui.all": "Tất cả điểm dịch chuyển",
   "gui.waystones_better_ui.favorites": "Yêu thích",

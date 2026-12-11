@@ -43,6 +43,7 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf("maven.modrinth:waystones:${waystones_modrinth_version}") // 14.1.21 Forge
     implementation fg.deobf("maven.modrinth:balm:${balm_modrinth_version}") // 7.3.44 Forge
+    compileOnly fg.deobf("maven.modrinth:diorama-map:n2Ps9NKs") // Diorama 0.13.0 Forge
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -64,6 +65,7 @@ tasks.withType(AbstractArchiveTask).configureEach {
 }
 
 tasks.named('jar') {
+    manifest.attributes('MixinConfigs': 'waystones_better_ui.diorama.mixins.json')
     from('LICENSE') { into 'META-INF' }
     from('THIRD_PARTY.md') { into 'META-INF' }
     finalizedBy 'reobfJar'
@@ -79,3 +81,4 @@ def browserRegression = tasks.register('browserRegression', JavaExec) {
 }
 
 tasks.named('check') { dependsOn browserRegression }
+apply from: 'gradle/rest-tests.gradle'

@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "Teleportar",
+  "map.waystones_better_ui.checking": "Verificando destino…",
+  "map.waystones_better_ui.inventory": "Pelo inventário",
+  "map.waystones_better_ui.source_required": "Aproxime-se de uma pedra ativada para viajar até aqui.",
+  "map.waystones_better_ui.cooldown": "Disponível em %s s",
+  "map.waystones_better_ui.need_xp": "Requer %s níveis de experiência",
+  "map.waystones_better_ui.unavailable": "Este destino está indisponível.",
+  "map.waystones_better_ui.expired": "Selecione a pedra novamente para atualizar o custo.",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "Pedras de Caminho",
   "gui.waystones_better_ui.all": "Todas as Pedras",
   "gui.waystones_better_ui.favorites": "Favoritas",

@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "転移",
+  "map.waystones_better_ui.checking": "行き先を確認中…",
+  "map.waystones_better_ui.inventory": "インベントリから転移",
+  "map.waystones_better_ui.source_required": "有効化したウェイストーンに近づいてください。",
+  "map.waystones_better_ui.cooldown": "あと%s秒",
+  "map.waystones_better_ui.need_xp": "経験値が%sレベル必要です",
+  "map.waystones_better_ui.unavailable": "この行き先には転移できません。",
+  "map.waystones_better_ui.expired": "ウェイストーンを選び直してコストを更新してください。",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "ウェイストーン",
   "gui.waystones_better_ui.all": "すべての転送先",
   "gui.waystones_better_ui.favorites": "お気に入り",

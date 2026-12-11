@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "傳送",
+  "map.waystones_better_ui.checking": "正在確認目的地…",
+  "map.waystones_better_ui.inventory": "背包傳送",
+  "map.waystones_better_ui.source_required": "靠近已啟用的石碑後可傳送至此。",
+  "map.waystones_better_ui.cooldown": "還需等待 %s 秒",
+  "map.waystones_better_ui.need_xp": "需要 %s 級經驗",
+  "map.waystones_better_ui.unavailable": "目前無法前往這個目的地。",
+  "map.waystones_better_ui.expired": "請重新點選石碑以更新費用。",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "傳送石碑",
   "gui.waystones_better_ui.all": "全部傳送點",
   "gui.waystones_better_ui.favorites": "收藏",

@@ -1,0 +1,10 @@
+def restRegression = tasks.register('restRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks waystone rest intervals, damage cooldowns and overlapping stones on Java 17.'
+    dependsOn 'testClasses'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    classpath = files(sourceSets.test.output, sourceSets.main.output)
+    mainClass = 'io.github.perarisu.waystonesbetterui.rest.RestTimerRegression'
+}
+
+tasks.named('check') { dependsOn restRegression }

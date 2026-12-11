@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "io.github.perarisu.waystonesbetterui.compat.diorama.mixin",
+  "plugin": "io.github.perarisu.waystonesbetterui.compat.diorama.DioramaMixinGate",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["DioramaMapScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

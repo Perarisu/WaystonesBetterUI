@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "Travel",
+  "map.waystones_better_ui.checking": "Checking destination…",
+  "map.waystones_better_ui.inventory": "Inventory travel",
+  "map.waystones_better_ui.source_required": "Stand near an activated waystone to travel here.",
+  "map.waystones_better_ui.cooldown": "Ready in %s s",
+  "map.waystones_better_ui.need_xp": "Requires %s experience levels",
+  "map.waystones_better_ui.unavailable": "This destination is unavailable.",
+  "map.waystones_better_ui.expired": "Select the waystone again to refresh the fare.",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "Waystones",
   "gui.waystones_better_ui.all": "All Waystones",
   "gui.waystones_better_ui.favorites": "Favorites",

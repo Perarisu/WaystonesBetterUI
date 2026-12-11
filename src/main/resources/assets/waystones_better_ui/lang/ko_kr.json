@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "순간이동",
+  "map.waystones_better_ui.checking": "목적지 확인 중…",
+  "map.waystones_better_ui.inventory": "보관함 순간이동",
+  "map.waystones_better_ui.source_required": "활성화한 웨이스톤에 가까이 가세요.",
+  "map.waystones_better_ui.cooldown": "%s초 후 사용 가능",
+  "map.waystones_better_ui.need_xp": "경험치 %s레벨 필요",
+  "map.waystones_better_ui.unavailable": "이 목적지로 이동할 수 없습니다.",
+  "map.waystones_better_ui.expired": "비용을 갱신하려면 웨이스톤을 다시 선택하세요.",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "전송 비석",
   "gui.waystones_better_ui.all": "모든 전송 지점",
   "gui.waystones_better_ui.favorites": "즐겨찾기",

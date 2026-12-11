@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "传送",
+  "map.waystones_better_ui.checking": "正在核对目的地…",
+  "map.waystones_better_ui.inventory": "背包传送",
+  "map.waystones_better_ui.source_required": "靠近已激活的石碑后可传送至此。",
+  "map.waystones_better_ui.cooldown": "还需等待 %s 秒",
+  "map.waystones_better_ui.need_xp": "需要 %s 级经验",
+  "map.waystones_better_ui.unavailable": "当前无法前往这个目的地。",
+  "map.waystones_better_ui.expired": "请重新点选石碑以刷新费用。",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "传送石碑",
   "gui.waystones_better_ui.all": "全部传送点",
   "gui.waystones_better_ui.favorites": "收藏",

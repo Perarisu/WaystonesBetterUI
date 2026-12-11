@@ -1,4 +1,13 @@
 {
+  "map.waystones_better_ui.travel": "Se téléporter",
+  "map.waystones_better_ui.checking": "Vérification de la destination…",
+  "map.waystones_better_ui.inventory": "Depuis l’inventaire",
+  "map.waystones_better_ui.source_required": "Rapprochez-vous d’une borne activée pour rejoindre cette destination.",
+  "map.waystones_better_ui.cooldown": "Disponible dans %s s",
+  "map.waystones_better_ui.need_xp": "%s niveaux d’expérience requis",
+  "map.waystones_better_ui.unavailable": "Cette destination est indisponible.",
+  "map.waystones_better_ui.expired": "Sélectionnez à nouveau la borne pour actualiser le coût.",
+  "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "Pierres de téléportation",
   "gui.waystones_better_ui.all": "Toutes les pierres",
   "gui.waystones_better_ui.favorites": "Favoris",
