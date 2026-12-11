@@ -2,12 +2,18 @@ package io.github.perarisu.waystonesbetterui.client;
 
 import io.github.perarisu.waystonesbetterui.travel.MapTravelNetwork;
 import java.util.UUID;
+import net.blay09.mods.balm.api.Balm;
 import net.blay09.mods.waystones.api.IWaystone;
+import net.blay09.mods.waystones.config.WaystonesConfig;
+import net.blay09.mods.waystones.core.PlayerWaystoneManager;
+import net.blay09.mods.waystones.core.WarpMode;
+import net.blay09.mods.waystones.network.message.InventoryButtonMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.ForgeHooksClient;
 
 public final class MapTravelScreen extends WaystonePanel {
@@ -15,19 +21,42 @@ public final class MapTravelScreen extends WaystonePanel {
     private final IWaystone destination;
     private final Component destinationName;
     private final Component location;
+    private final boolean inventoryReturn;
     private Component status = text("checking");
     private boolean available;
     private Button confirm;
 
-    private MapTravelScreen(IWaystone destination) {
+    private MapTravelScreen(IWaystone destination, boolean inventoryReturn) {
         super("confirm_travel");
+        this.inventoryReturn = inventoryReturn;
         this.destination = destination;
-        destinationName = WaystoneBrowserScreen.waystoneName(destination);
-        location = WaystoneBrowserScreen.location(destination);
+        if (destination == null) {
+            var mode = WaystonesConfig.getActive().getInventoryButtonMode();
+            destinationName = mode.hasNamedTarget() ? Component.literal(mode.getNamedTarget())
+                    : Component.translatable("gui.waystones.inventory.no_waystones_activated");
+            location = Component.empty();
+        } else {
+            destinationName = WaystoneBrowserScreen.waystoneName(destination);
+            location = WaystoneBrowserScreen.location(destination);
+        }
+    }
+
+    static MapTravelScreen inventoryReturn(Player player) {
+        IWaystone stone = PlayerWaystoneManager.getInventoryButtonWaystone(player);
+        var screen = new MapTravelScreen(stone, true);
+        screen.available = stone != null || WaystonesConfig.getActive().getInventoryButtonMode().hasNamedTarget();
+        screen.status = text("inventory");
+        if (stone != null) {
+            int cost = player.getAbilities().instabuild ? 0
+                    : PlayerWaystoneManager.predictExperienceLevelCost(player, stone, WarpMode.INVENTORY_BUTTON, null);
+            Component fee = cost > 0 ? Component.translatable("gui.waystones_better_ui.xp", cost) : label("free");
+            screen.status = Component.translatable("map.waystones_better_ui.quote", text("inventory"), fee);
+        }
+        return screen;
     }
 
     public static void open(IWaystone stone) {
-        var screen = new MapTravelScreen(stone);
+        var screen = new MapTravelScreen(stone, false);
         ForgeHooksClient.pushGuiLayer(Minecraft.getInstance(), screen);
         screen.request(false);
     }
@@ -37,8 +66,17 @@ public final class MapTravelScreen extends WaystonePanel {
         panel(328, 144);
         int buttonWidth = (w - 28) / 2;
         action(12, buttonWidth, label("cancel"), false, this::onClose);
-        confirm = action(16 + buttonWidth, buttonWidth, text("travel"), true, () -> request(true));
+        confirm = action(16 + buttonWidth, buttonWidth, text("travel"), true, this::travel);
         confirm.active = available;
+    }
+
+    private void travel() {
+        if (inventoryReturn) {
+            Balm.getNetworking().sendToServer(new InventoryButtonMessage());
+            onClose();
+        } else {
+            request(true);
+        }
     }
 
     private void request(boolean confirmTravel) {
@@ -60,7 +98,12 @@ public final class MapTravelScreen extends WaystonePanel {
         minecraft.getNarrator().sayNow(status);
     }
 
-    @Override public void onClose() { ForgeHooksClient.popGuiLayer(minecraft); }
+    @Override public boolean isPauseScreen() { return inventoryReturn; }
+
+    @Override public void onClose() {
+        if (inventoryReturn) minecraft.setScreen(null);
+        else ForgeHooksClient.popGuiLayer(minecraft);
+    }
 
     private Component fittedStatus(int availableWidth) {
         if (available && font.width(status) > availableWidth && status.getContents() instanceof TranslatableContents quote
@@ -75,7 +118,8 @@ public final class MapTravelScreen extends WaystonePanel {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         background(graphics);
-        WaystoneIcons.draw(graphics, WaystoneIcons.resolve(destination), x + 16, y + 36, 40);
+        var icon = destination == null ? WaystoneIcons.NORMAL : WaystoneIcons.resolve(destination);
+        WaystoneIcons.draw(graphics, icon, x + 16, y + 36, 40);
         Component name = destinationName.copy().withStyle(net.minecraft.ChatFormatting.BOLD);
         OreUiPaint.text(graphics, font, name, x + 68, y + 44, w - 84, OreUiPaint.TEXT, 1);
         OreUiPaint.text(graphics, font, location, x + 68, y + 60, w - 84, OreUiPaint.MUTED, 1);

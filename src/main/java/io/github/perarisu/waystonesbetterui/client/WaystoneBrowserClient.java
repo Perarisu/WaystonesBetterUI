@@ -2,6 +2,7 @@
 package io.github.perarisu.waystonesbetterui.client;
 
 import java.util.Locale;
+import net.blay09.mods.waystones.client.gui.screen.InventoryButtonReturnConfirmScreen;
 import net.blay09.mods.waystones.client.gui.screen.SharestoneSelectionScreen;
 import net.blay09.mods.waystones.client.gui.screen.WaystoneSelectionScreen;
 import net.blay09.mods.waystones.client.gui.screen.WaystoneSelectionScreenBase;
@@ -28,6 +29,10 @@ public final class WaystoneBrowserClient {
    @SubscribeEvent(priority = EventPriority.HIGHEST)
    public static void open(Opening event) {
       Screen original = event.getNewScreen();
+      if (original instanceof InventoryButtonReturnConfirmScreen && Minecraft.getInstance().player != null) {
+         event.setNewScreen(MapTravelScreen.inventoryReturn(Minecraft.getInstance().player));
+         return;
+      }
       if (original instanceof net.blay09.mods.waystones.client.gui.screen.WaystoneSettingsScreen settings) {
          event.setNewScreen(new WaystoneEditor(settings.getMenu().getWaystone(), true));
          return;
