@@ -44,11 +44,10 @@ final class MapPinChecks {
         List<?> knownPoints = checks.knownPoints();
         checks.verifyColors(knownPoints);
         checks.verifyHitArea(pin, knownPoints);
-        checks.verifyOutline(pin, "map-pins");
     }
 
-    static void verifyRenderedIcon(Object pin, String screenshot) throws Exception {
-        new MapPinChecks(pin).verifyOutline(pin, screenshot);
+    static void verifyRenderedIcon(Object pin, String screenshot, boolean radar) throws Exception {
+        new MapPinChecks(pin).verifyOutline(pin, screenshot, radar);
     }
 
     private void verifyVisibility() throws Exception {
@@ -157,14 +156,15 @@ final class MapPinChecks {
         record("map_outline_colors", colors);
     }
 
-    private void verifyOutline(Object pin, String screenshot) throws Exception {
+    private void verifyOutline(Object pin, String screenshot, boolean radar) throws Exception {
         float scale = (float) pin.getClass().getMethod("scale").invoke(pin);
         int side = Math.round(24 * scale);
         int extent = side + 4;
         int left = Math.round((float) pin.getClass().getMethod("x").invoke(pin) - extent / 2f);
         int top = Math.round((float) pin.getClass().getMethod("headY").invoke(pin) - extent / 2f);
         int color = point.getClass().getField("color").getInt(point);
-        BufferedImage frame = ImageIO.read(Path.of("evidence", screenshot + ".png").toFile());
+        BufferedImage normal = ImageIO.read(Path.of("evidence", screenshot + ".png").toFile());
+        BufferedImage frame = radar ? ImageIO.read(Path.of("evidence", screenshot + "-no-radar.png").toFile()) : normal;
         ClassLoader game = bridge.getClassLoader();
         Class<?> resource = game.loadClass("net.minecraft.resources.ResourceLocation");
         Object icon = bridge.getMethod("texture", point.getClass()).invoke(null, point);
@@ -195,7 +195,7 @@ final class MapPinChecks {
         }
         require(source != null, "failed to decode source icon " + icon);
         Method readPixel = pixels.getClass().getMethod("m_84985_", int.class, int.class);
-        int inner = 0, outer = 0, core = 0;
+        int inner = 0, outer = 0, core = 0, covered = 0;
         for (int row = 0; row < extent; row++) {
             for (int column = 0; column < extent; column++) {
                 int x = column - 2, y = row - 2;
@@ -210,23 +210,27 @@ final class MapPinChecks {
                     core++;
                 } else continue;
                 int rgb = expected == 255 ? color : original;
-                checkFrame(frame, (left + column) * gui, (top + row) * gui, gui, rgb);
+                covered += checkFrame(frame, normal, (left + column) * gui, (top + row) * gui, gui, rgb);
             }
         }
         require(inner > 0 && outer > 0 && core > 0, "expected both sides of the outline and visible original artwork");
         record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", core=" + core
-                + ", verified " + (inner + outer + core) * gui * gui + " framebuffer pixels");
+                + ", verified " + (inner + outer + core) * gui * gui + " framebuffer pixels, radar=" + radar
+                + ", changed under foreground=" + covered);
     }
 
-    private static void checkFrame(BufferedImage frame, int x, int y, int gui, int expected) {
+    private static int checkFrame(BufferedImage frame, BufferedImage normal, int x, int y, int gui, int expected) {
+        int covered = 0;
         for (int row = y; row < y + gui; row++) {
             for (int col = x; col < x + gui; col++) {
                 int actual = frame.getRGB(col, row);
                 if (actual != expected) {
                     throw new AssertionError(String.format("frame at %d,%d expected %08X, got %08X", col, row, expected, actual));
                 }
+                if (normal.getRGB(col, row) != expected) covered++;
             }
         }
+        return covered;
     }
 
     // Expand the previous one-pixel ring in all directions, independently of the production fill algorithm.

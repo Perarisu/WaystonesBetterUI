@@ -748,6 +748,29 @@ public final class WaystoneInteractionProbe {
         return savedIcon;
     }
 
+    private static void checkMapFrame(Object map, UUID target, String name) throws Exception {
+        screenshot(name);
+        Object settings = on(client, () -> invoke(type("dev.diorama.Settings"), "get"));
+        Field radar = settings.getClass().getField("radarOnMap");
+        boolean enabled = on(client, () -> radar.getBoolean(settings));
+        MapView view = on(client, () -> mapView(map));
+        try {
+            // Diorama draws foreground entity blips after waypoints. Keep both frames for comparison.
+            if (enabled) {
+                on(client, () -> { radar.setBoolean(settings, false); return null; });
+                screenshot(name + "-no-radar");
+            }
+            on(client, () -> {
+                checkEqual(view, mapView(map), "same view for pixel comparison");
+                require(((List<?>) field(map, "blips")).isEmpty(), "clear foreground entity layer for sampling");
+                MapPinChecks.verifyRenderedIcon(targetPin(map, target), name, enabled);
+                return null;
+            });
+        } finally {
+            on(client, () -> { radar.setBoolean(settings, enabled); return null; });
+        }
+    }
+
     private static void testMapTravel() throws Exception {
         UUID target = on(server, () -> {
             command("gamemode survival @a");
@@ -767,7 +790,7 @@ public final class WaystoneInteractionProbe {
         screenshot("hud-before-map"); record("minimap_before_map",target);
         Object map = openMap();
         await("initial native pin layout", client, () -> targetPin(map, target) != null);
-        screenshot("map-pins");
+        checkMapFrame(map, target, "map-pins");
         Object color = on(client, () -> {
             Object pin = targetPin(map, target);
             Object point = invoke(pin, "waypoint");
@@ -776,11 +799,7 @@ public final class WaystoneInteractionProbe {
             return field(point, "color");
         });
         String savedIcon = testMapEditor(map, target);
-        screenshot("map-customized");
-        on(client, () -> {
-            MapPinChecks.verifyRenderedIcon(targetPin(map, target), "map-customized");
-            return null;
-        });
+        checkMapFrame(map, target, "map-customized");
         MapView beforeDrag = on(client, () -> mapView(map));
         pointAtPin(map, target, true);
         await("drag panned without opening travel", client, () -> activeScreen() == map && !mapView(map).equals(beforeDrag));
