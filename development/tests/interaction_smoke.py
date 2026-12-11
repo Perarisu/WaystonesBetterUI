@@ -1,0 +1,115 @@
+"""Exercise real Forge UI and Waystones travel in a fresh disposable Windows client.
+
+--gate-run supplies only a newly generated no-maps gate's level.dat. --pack-mods
+optionally links a launcher's mod jars read-only as source material. That launcher's
+game directory, configurations, world and user data are never used as the client.
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import tomllib
+import zipfile
+
+import client_dependency_smoke as base
+
+
+def mod_ids(jar):
+    with zipfile.ZipFile(jar) as archive:
+        try:
+            metadata = archive.read('META-INF/mods.toml').decode('utf-8-sig')
+        except KeyError:
+            return set()
+    return {entry['modId'] for entry in tomllib.loads(metadata)['mods']}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ['java', 'version-json', 'client-jar', 'libraries', 'assets', 'gate-run', 'addon', 'waystones', 'balm']:
+        parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--pack-mods', type=Path)
+    parser.add_argument('--baseline', action='store_true', help='only test the previous version’s Forge list registration')
+    parser.add_argument('--language', choices=['en_us','zh_cn'], default='en_us')
+    opts = parser.parse_args()
+    if os.name != 'nt':
+        parser.error('This driver uses Windows Forge launcher libraries and Java 17.')
+    java = opts.java.resolve(strict=True)
+    java_version = subprocess.run([java, '-version'], capture_output=True, text=True, check=True).stderr.splitlines()[0]
+    if 'version "17.' not in java_version:
+        parser.error('Use a JDK 17 executable.')
+    gate = opts.gate_run.resolve(strict=True)
+    if gate.parent != base.GATES.resolve():
+        parser.error('Supply an isolated forge_dependency_gate.py run under development/gate-test.')
+    proof = json.loads((gate / 'summary.json').read_text(encoding='utf-8'))
+    if not any(c['case'] == 'no-maps' and c['passed'] for c in proof['cases']):
+        parser.error('The source gate must have generated its isolated no-maps world successfully.')
+
+    run = Path(tempfile.mkdtemp(prefix='interaction-', dir=base.GATES))
+    print(f'Test directory: {run}', flush=True)
+    game = run / 'client'
+    mods = game / 'mods'
+    mods.mkdir(parents=True)
+    excluded = []
+    if opts.pack_mods:
+        # Exclude this add-on by ID even when another build has a different basename.
+        for existing in sorted(opts.pack_mods.glob('*.jar')):
+            if 'waystones_better_ui' in mod_ids(existing):
+                excluded.append(existing.name)
+                continue
+            os.link(existing, mods / existing.name)
+        jars = [opts.addon]
+    else:
+        jars = [opts.addon, opts.waystones, opts.balm]
+    for jar in jars:
+        shutil.copyfile(jar, mods / jar.name)
+    local_world = game / 'saves' / base.WORLD
+    local_world.mkdir(parents=True)
+    shutil.copyfile(gate / 'no-maps/gate-world/level.dat', local_world / 'level.dat')
+    options = f'version:3465\nlang:{opts.language}\ntutorialStep:none\nonboardAccessibility:false\n'
+    options += 'pauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nguiScale:2\nmaxFps:60\n'
+    (game / 'options.txt').write_text(options, encoding='ascii')
+    if opts.baseline:
+        (game / 'baseline-only').touch()
+    args_file = base.make_args(opts, game, run, java, 'WaystoneInteractionProbe', (1100, 680), '8G' if opts.pack_mods else '3G')
+    log = game / 'logs/latest.log'
+    console = run / 'console.log'
+    result_file = game / 'probe.result'
+    deadline = time.monotonic() + (600 if opts.pack_mods else 240)
+    started = False
+    with console.open('wb') as stream, subprocess.Popen([java, '@' + str(args_file)], cwd=game, stdout=stream,
+            stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+        try:
+            while proc.poll() is None and time.monotonic() < deadline:
+                if not started and base.USER + '[local:' in base.read(log):
+                    time.sleep(2)
+                    (game / 'probe.request').touch(exist_ok=False)
+                    started = True
+                if base.read(result_file).startswith('FAILED'):
+                    break
+                time.sleep(0.5)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            code = proc.wait()
+    text = base.read(log)
+    events = dict(line.split('\t', 1) for line in base.read(game / 'evidence/events.tsv').splitlines())
+    report = {'forge': '1.20.1-47.4.28', 'java': java_version, 'language': opts.language, 'baseline': opts.baseline,
+              'addon_sha256': base.sha256(opts.addon), 'mod_count': len(list(mods.glob('*.jar'))), 'excluded': excluded,
+              'world': 'fresh isolated flat development world', 'integrated_server_started': 'Starting integrated minecraft server' in text,
+              'client_joined': started, 'server_saved': 'Saving chunks for level' in text, 'exit': code,
+              'probe': base.read(result_file).strip(), 'observations': events,
+              'screenshots': sorted(p.name for p in (game / 'evidence').glob('*.png'))}
+    report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started and report['server_saved'])
+    summary = json.dumps(report, indent=2, ensure_ascii=False) + '\n'
+    (run / 'summary.json').write_text(summary, encoding='utf-8')
+    print(summary, flush=True)
+    return 0 if report['passed'] else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

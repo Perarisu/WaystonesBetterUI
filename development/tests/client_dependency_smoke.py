@@ -101,7 +101,7 @@ def arguments(items, variables):
     return result
 
 
-def make_args(opts, game, run, java):
+def make_args(opts, game, run, java, probe='ClientDependencyProbe', resolution=(854, 480), heap='3G'):
     data = json.loads(opts.version_json.read_text(encoding='utf-8-sig'))
     if data['mainClass'] != 'cpw.mods.bootstraplauncher.BootstrapLauncher':
         raise ValueError('A merged Forge client descriptor is required')
@@ -121,22 +121,23 @@ def make_args(opts, game, run, java):
         'launcher_name': 'DependencySmoke', 'launcher_version': '1', 'user_type': 'legacy',
         'auth_player_name': USER, 'auth_uuid': uuid.UUID(bytes=bytes(uid)).hex,
         'auth_access_token': '0', 'clientid': str(uuid.UUID(int=0)), 'auth_xuid': '0',
-        'resolution_width': '854', 'resolution_height': '480', 'quickPlaySingleplayer': WORLD,
+        'resolution_width': str(resolution[0]), 'resolution_height': str(resolution[1]), 'quickPlaySingleplayer': WORLD,
     }
     staging = run / 'classes'
     staging.mkdir()
     subprocess.run([java.parent / 'javac.exe', '--release', '17', '-d', staging,
-                    HERE / 'ClientDependencyProbe.java'], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                    '-encoding', 'UTF-8', HERE / f'{probe}.java'], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
     agent = run / 'probe.jar'
     with zipfile.ZipFile(agent, 'w') as archive:
-        archive.writestr('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\r\nPremain-Class: ClientDependencyProbe\r\n\r\n')
-        archive.write(staging / 'ClientDependencyProbe.class', 'ClientDependencyProbe.class')
+        archive.writestr('META-INF/MANIFEST.MF', f'Manifest-Version: 1.0\r\nPremain-Class: {probe}\r\n\r\n')
+        for compiled in staging.glob(probe + '*.class'):
+            archive.write(compiled, compiled.name)
     game_args = arguments(data['arguments']['game'], variables)
     expected = {'--fml.forgeVersion': '47.4.28', '--fml.mcVersion': '1.20.1', '--launchTarget': 'forgeclient',
                 '--quickPlaySingleplayer': WORLD, '--gameDir': str(game)}
     if any(game_args[game_args.index(k) + 1] != v for k, v in expected.items()):
         raise ValueError('Unexpected Forge client arguments')
-    full_args = ['-Xms256m', '-Xmx3G', '-Dfile.encoding=UTF-8', '-Duser.country=US', '-Duser.language=en',
+    full_args = ['-Xms256m', f'-Xmx{heap}', '-Dfile.encoding=UTF-8', '-Duser.country=US', '-Duser.language=en',
                  f'-javaagent:{agent}', *arguments(data['arguments']['jvm'], variables), data['mainClass'], *game_args]
     args_file = run / 'client.args'
     args_file.write_text('\n'.join('"' + x.replace('\\', '\\\\').replace('"', '\\"') + '"'
