@@ -15,6 +15,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import javax.imageio.ImageIO;
 
 /** Java 17 agent for a disposable Forge 47.4.28 quick-play world, using SRG names from MC 1.20.1. */
 public final class WaystoneInteractionProbe {
@@ -190,7 +191,10 @@ public final class WaystoneInteractionProbe {
         require(before.size() >= 2 && before.contains(destination), "unfiltered routes " + before);
         record(label + "_original_rows", before);
         screenshot(label + "-list");
-        if (label.equals("waystone")) testFavorites(initial, before, destination);
+        if (label.equals("waystone")) {
+            testAllTabHover(initial);
+            testFavorites(initial, before, destination);
+        }
         Object screen = label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))
                 ? testListEditor(initial, from, source) : initial;
         Object box = on(client, () -> field(screen, "search"));
@@ -226,6 +230,29 @@ public final class WaystoneInteractionProbe {
     }
 
     private static Object activeScreen() throws Exception { return field(client, "f_91080_"); }
+
+    private static void testAllTabHover(Object screen) throws Exception {
+        Object tab = on(client, () -> field(screen, "allTab"));
+        screenshot("waystone-all-hover", tab);
+        var image = ImageIO.read(OUTPUT.resolve("waystone-all-hover.png").toFile());
+        on(client, () -> {
+            require(activeScreen() == screen && (boolean) field(tab, "selected") && (boolean) invoke(tab, "m_274382_"),
+                    "All tab is selected and hovered");
+            double scale = (float) invoke(screen, "contentScale") * (double) invoke(invoke(client, "m_91268_"), "m_85449_");
+            // Sample away from the label, halfway through each former one-GUI-pixel outline strip.
+            int x = (int) (((int) invoke(tab, "m_252754_") + (int) invoke(tab, "m_5711_") * 0.75) * scale);
+            int y = (int) invoke(tab, "m_252907_");
+            int height = (int) invoke(tab, "m_93694_");
+            int face = image.getRGB(x, (int) ((y + 3.5) * scale)) & 0xFFFFFF;
+            int above = image.getRGB(x, (int) ((y - 0.5) * scale)) & 0xFFFFFF;
+            int below = image.getRGB(x, (int) ((y + height + 0.5) * scale)) & 0xFFFFFF;
+            record("all_tab_hover", String.format("scale %s, face #%06X, above #%06X, below #%06X", scale, face, above, below));
+            checkEqual(0xA8C6FF, face, "selected hover color");
+            checkEqual(0x1E1E1F, above, "title bar edge above hovered tab");
+            checkEqual(0x313233, below, "list background below hovered tab");
+            return null;
+        });
+    }
 
     private static void testFavorites(Object screen, List<String> original, String destination) throws Exception {
         on(client, () -> {
@@ -922,6 +949,10 @@ public final class WaystoneInteractionProbe {
     }
 
     private static void screenshot(String name) throws Exception {
+        screenshot(name, null);
+    }
+
+    private static void screenshot(String name, Object hoverTarget) throws Exception {
         // Starter items can trigger recipe and advancement notifications several ticks after joining.
         if (name.equals("waystone-list") && on(client, () -> (boolean) invoke(
                 invoke(type("net.minecraftforge.fml.ModList"), "get"), "isLoaded", "advancementplaques"))) {
@@ -941,9 +972,18 @@ public final class WaystoneInteractionProbe {
         on(client, () -> {
             if (activeScreen() != null) {
                 Object window = invoke(client, "m_91268_");
+                double x = 1.0, y = 1.0;
+                if (hoverTarget != null) {
+                    double scale = (float) invoke(activeScreen(), "contentScale");
+                    // MouseHandler expects GLFW window coordinates, not scaled GUI or framebuffer pixels.
+                    x = ((int) invoke(hoverTarget, "m_252754_") + (int) invoke(hoverTarget, "m_5711_") / 2.0)
+                            * scale * (int) invoke(window, "m_85443_") / (int) invoke(window, "m_85445_");
+                    y = ((int) invoke(hoverTarget, "m_252907_") + (int) invoke(hoverTarget, "m_93694_") / 2.0)
+                            * scale * (int) invoke(window, "m_85444_") / (int) invoke(window, "m_85446_");
+                }
                 Method move = type(MC + "client.MouseHandler").getDeclaredMethod("m_91561_", long.class, double.class, double.class);
                 move.setAccessible(true);
-                move.invoke(field(client, "f_91067_"), invoke(window, "m_85439_"), 1.0, 1.0);
+                move.invoke(field(client, "f_91067_"), invoke(window, "m_85439_"), x, y);
             }
             return null;
         });
