@@ -125,12 +125,12 @@ def make_args(opts, game, run, java, probe='ClientDependencyProbe', resolution=(
     }
     staging = run / 'classes'
     staging.mkdir()
-    subprocess.run([java.parent / 'javac.exe', '--release', '17', '-d', staging,
+    subprocess.run([java.parent / 'javac.exe', '--release', '17', '--source-path', HERE, '-d', staging,
                     '-encoding', 'UTF-8', HERE / f'{probe}.java'], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
     agent = run / 'probe.jar'
     with zipfile.ZipFile(agent, 'w') as archive:
         archive.writestr('META-INF/MANIFEST.MF', f'Manifest-Version: 1.0\r\nPremain-Class: {probe}\r\n\r\n')
-        for compiled in staging.glob(probe + '*.class'):
+        for compiled in staging.glob('*.class'):
             archive.write(compiled, compiled.name)
     game_args = arguments(data['arguments']['game'], variables)
     expected = {'--fml.forgeVersion': '47.4.28', '--fml.mcVersion': '1.20.1', '--launchTarget': 'forgeclient',

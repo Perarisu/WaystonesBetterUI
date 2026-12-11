@@ -19,6 +19,13 @@ import zipfile
 import client_dependency_smoke as base
 
 
+PACK_MAP_SETTINGS = {
+    'minimapSize': 64, 'minimapPixelsPerBlock': 2.0, 'minimapCorner': 'TOP_LEFT',
+    'minimapShape': 'SQUARE', 'minimapLockNorth': True, 'waypointsOnMap': True,
+    'waypointMapSize': 60, 'waypointMinimapSize': 60,
+}
+
+
 def mod_ids(jar):
     with zipfile.ZipFile(jar) as archive:
         try:
@@ -78,6 +85,10 @@ def main():
         if base.sha256(mods / opts.diorama.name) != base.sha256(opts.diorama):
             raise ValueError('The installed Diorama artifact differs from the requested build.')
         (game / 'test-map-and-rest').touch()
+        if opts.pack_mods:
+            settings = game / 'diorama' / 'config.json'
+            settings.parent.mkdir()
+            settings.write_text(json.dumps(PACK_MAP_SETTINGS, indent=2), encoding='utf-8')
     local_world = game / 'saves' / base.WORLD
     local_world.mkdir(parents=True)
     shutil.copyfile(gate / 'no-maps/gate-world/level.dat', local_world / 'level.dat')
@@ -127,6 +138,12 @@ def main():
     report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started and report['server_saved'])
     if opts.diorama:
         report['diorama'] = {'jar': opts.diorama.name, 'sha256': base.sha256(opts.diorama)}
+        if opts.pack_mods:
+            report['diorama']['requested_settings'] = PACK_MAP_SETTINGS
+            loaded = all(events.get('diorama_' + key) == (value if isinstance(value, str) else json.dumps(value))
+                         for key, value in PACK_MAP_SETTINGS.items())
+            report['diorama']['settings_verified'] = loaded
+            report['passed'] = report['passed'] and loaded
     summary = json.dumps(report, indent=2, ensure_ascii=False) + '\n'
     (run / 'summary.json').write_text(summary, encoding='utf-8')
     print(summary, flush=True)

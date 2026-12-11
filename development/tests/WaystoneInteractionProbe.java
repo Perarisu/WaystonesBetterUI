@@ -19,6 +19,9 @@ import java.util.concurrent.TimeUnit;
 /** Java 17 agent for a disposable Forge 47.4.28 quick-play world, using SRG names from MC 1.20.1. */
 public final class WaystoneInteractionProbe {
     static final String SCREEN = "io.github.perarisu.waystonesbetterui.client.WaystoneBrowserScreen";
+    static final String PINS = "io.github.perarisu.waystonesbetterui.compat.diorama.DioramaWaystonePins";
+    static final String SHARED_NAME = "琥珀营地";
+    static final String PERSONAL_NAME = "天空村庄";
     static final String MC = "net.minecraft.";
     static final String WS = "net.blay09.mods.waystones.";
     static final Path OUTPUT = Path.of("evidence");
@@ -150,7 +153,7 @@ public final class WaystoneInteractionProbe {
         record("setup_" + x, name + " " + invoke(stone, "getWaystoneUid"));
     }
 
-    private static void openAndTravel(int from, int to, String source, String destination, String query, String label) throws Exception {
+    private static Object openBrowser(int from, String source, String label) throws Exception {
         await("close enough to " + source, client, () -> Math.abs((double) invoke(player, "m_20185_") - (from + 0.5)) < 2
             && invoke(field(client, "f_91073_"), "m_7702_", pos(from)) != null);
         on(client, () -> {
@@ -171,27 +174,18 @@ public final class WaystoneInteractionProbe {
             record(label + "_server_menu", menu.getClass().getName() + " " + invoke(menu, "getWarpMode"));
             return null;
         });
-        List<String> before = on(client, () -> visibleDestinations(screen));
+        return screen;
+    }
+
+    private static void openAndTravel(int from, int to, String source, String destination, String query, String label) throws Exception {
+        Object initial = openBrowser(from, source, label);
+        List<String> before = on(client, () -> visibleDestinations(initial));
         require(before.size() >= 2 && before.contains(destination), "unfiltered routes " + before);
         record(label + "_original_rows", before);
         screenshot(label + "-list");
-        if (label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))) {
-            on(client, () -> {
-                click(screen, labeled(screen, "more"));
-                click(screen, labeled(screen, "edit"));
-                Object editor = activeScreen();
-                require(editor.getClass().getSimpleName().equals("WaystoneEditor"), "row editor");
-                Object tile = labeled(editor, "pick_icon");
-                Object input = field(editor, "name");
-                require((int)invoke(tile, "m_5711_")==20 && (int)invoke(tile, "m_93694_")==20, "20 square");
-                checkEqual((int)invoke(tile, "m_252907_")+20,(int)invoke(input, "m_252907_")+(int)invoke(input, "m_93694_"), "label and input span");
-                click(editor, labeled(editor, "cancel"));
-                require(activeScreen()==screen, "restore browser"); record("list_edit", "row menu, 20x20 frame spans label and field");
-                return null;
-            });
-        }
-        Object box = on(client, () -> children(screen).stream().filter(w -> w.getClass().getName().equals(MC + "client.gui.components.EditBox"))
-            .findFirst().orElseThrow(() -> new AssertionError("missing search field")));
+        Object screen = label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))
+                ? testListEditor(initial, from, source) : initial;
+        Object box = on(client, () -> field(screen, "search"));
         on(client, () -> { enterText(screen, box, query); return null; });
         await("filter " + destination, client, () -> {
             if (!query.equals(invoke(box, "m_94155_"))) return false;
@@ -219,6 +213,77 @@ public final class WaystoneInteractionProbe {
     }
 
     private static Object activeScreen() throws Exception { return field(client, "f_91080_"); }
+
+    private static String serverName(int x) throws Exception {
+        Object tile = invoke(invoke(server, "m_129783_"), "m_7702_", pos(x));
+        return (String) invoke(invoke(tile, "getWaystone"), "getName");
+    }
+
+    private static void rowMenu(Object screen, String name) throws Exception {
+        int index = visibleDestinations(screen).indexOf(name);
+        require(index >= 0, "missing row " + name);
+        click(screen, labeled(screen, "more", index));
+    }
+
+    private static void changeName(Object editor, String oldName, String newName, boolean personal) throws Exception {
+        require(editor.getClass().getSimpleName().equals("WaystoneEditor"), "waystone editor");
+        checkEqual(personal, field(editor, "personalAlias"), "name editing mode");
+        Object input = field(editor, "name");
+        checkEqual(oldName, invoke(input, "m_94155_"), "initial name");
+        require((boolean) invoke(input, "m_93696_"), "name field initially focused");
+        click(editor, input);
+        invoke(input, "m_94201_");
+        invoke(input, "m_94208_", 0);
+        long handle = (long) invoke(invoke(client, "m_91268_"), "m_85439_");
+        Method dispatch = type(MC + "client.KeyboardHandler").getDeclaredMethod("m_90889_", long.class, int.class, int.class);
+        dispatch.setAccessible(true);
+        String prefix = newName.substring(0, 2);
+        for (char character : (prefix + "错").toCharArray()) {
+            dispatch.invoke(field(client, "f_91068_"), handle, (int) character, 0);
+        }
+        checkEqual(prefix + "错", invoke(input, "m_94155_"), "keyboard Chinese characters");
+        invoke(editor, "m_7933_", 259, 0, 0);
+        checkEqual(prefix, invoke(input, "m_94155_"), "editor backspace");
+        invoke(input, "m_94164_", newName.substring(2));
+        checkEqual(newName, invoke(input, "m_94155_"), "multi-character insert");
+    }
+
+    private static Object testListEditor(Object screen, int from, String origin) throws Exception {
+        on(client, () -> { rowMenu(screen, origin); return null; });
+        screenshot("waystone-menu");
+        on(client, () -> { click(screen, labeled(screen, "forget_action")); return null; });
+        screenshot("waystone-forget");
+        Object editor = on(client, () -> {
+            click(screen, labeled(screen, "cancel"));
+            require(activeScreen() == screen && visibleDestinations(screen).contains(origin), "forget cancelled");
+            rowMenu(screen, origin);
+            click(screen, labeled(screen, "edit"));
+            Object current = activeScreen();
+            changeName(current, origin, SHARED_NAME, false);
+            Object tile = labeled(current, "pick_icon");
+            Object input = field(current, "name");
+            require((int) invoke(tile, "m_5711_") == 20 && (int) invoke(tile, "m_93694_") == 20, "20 square");
+            checkEqual((int) invoke(tile, "m_252907_") + 20,
+                    (int) invoke(input, "m_252907_") + (int) invoke(input, "m_93694_"), "label and input span");
+            return current;
+        });
+        screenshot("waystone-editor");
+        on(client, () -> { click(editor, labeled(editor, "save")); return null; });
+        await("nearby rename on server", server, () -> SHARED_NAME.equals(serverName(from)));
+        await("server closed the edited menu", client, () -> activeScreen() == null);
+        Object reopened = openBrowser(from, SHARED_NAME, "renamed");
+        on(client, () -> {
+            rowMenu(reopened, SHARED_NAME);
+            click(reopened, labeled(reopened, "edit"));
+            Object current = activeScreen();
+            checkEqual(SHARED_NAME, invoke(field(current, "name"), "m_94155_"), "reopened shared name");
+            click(current, labeled(current, "cancel"));
+            require(activeScreen() == reopened, "restore browser");
+            return null;
+        });
+        record("list_edit", "cancel forget, row menu, 20x20 label and field span, Chinese keyboard, backspace, insertText, server save and reopen: " + SHARED_NAME);
+        return reopened;
+    }
 
     private static Object openMap() throws Exception {
         on(client, () -> {
@@ -249,7 +314,6 @@ public final class WaystoneInteractionProbe {
             Object point = invoke(pin, "waypoint");
             if (!destination.equals(field(point, "id"))) continue;
             require(target == null, "one pin for the activated UUID " + destination);
-            checkEqual("Pine Ridge", field(point, "name"), "map label");
             checkEqual("WAYSTONE", field(point, "kind").toString(), "map icon kind");
             target = pin;
         }
@@ -308,13 +372,20 @@ public final class WaystoneInteractionProbe {
     }
 
     private static Object labeled(Object screen, String suffix) throws Exception {
-        for (Object w : children(screen)) {
-            if (!type(MC + "client.gui.components.Button").isInstance(w)) continue;
-            Object contents=invoke(invoke(w,"m_6035_"),"m_214077_");
-            if (type(MC+"network.chat.contents.TranslatableContents").isInstance(contents)
-                    && ("gui.waystones_better_ui."+suffix).equals(invoke(contents,"m_237508_"))) return w;
+        return labeled(screen, suffix, 0);
+    }
+
+    private static Object labeled(Object screen, String suffix, int index) throws Exception {
+        int occurrence = 0;
+        for (Object widget : children(screen)) {
+            if (!type(MC + "client.gui.components.Button").isInstance(widget)) continue;
+            Object contents = invoke(invoke(widget, "m_6035_"), "m_214077_");
+            if (!type(MC + "network.chat.contents.TranslatableContents").isInstance(contents)) continue;
+            if (!("gui.waystones_better_ui." + suffix).equals(invoke(contents, "m_237508_"))) continue;
+            if (occurrence == index) return widget;
+            occurrence++;
         }
-        throw new AssertionError("Missing button "+suffix);
+        throw new AssertionError("Missing button " + suffix + " at index " + index);
     }
 
     private static Object rightClickStone(Object map, UUID id) throws Exception {
@@ -325,33 +396,66 @@ public final class WaystoneInteractionProbe {
         return editor;
     }
 
-    private static void testMapEditor(Object map, UUID id) throws Exception {
-        MapView view=on(client, () -> mapView(map));
+    private static String testMapEditor(Object map, UUID id) throws Exception {
+        MapView view = on(client, () -> mapView(map));
+        boolean ghw = on(client, () -> (boolean) invoke(invoke(type("net.minecraftforge.fml.ModList"), "get"), "isLoaded", "ghwcore"));
+        String savedIcon = ghw ? "ghwcore:textures/gui/input_prompts/key_y.png" : "minecraft:textures/item/diamond.png";
         for (String finish : List.of("cancel", "save")) {
-            Object editor=on(client, () -> rightClickStone(map,id));
-            if (finish.equals("cancel")) screenshot("map-editor");
-            Object picker=on(client, () -> {
-                require(field(editor,"selected")==null, "no icon override after cancel");
-                click(editor,labeled(editor,"pick_icon")); return activeScreen();
+            boolean cancel = finish.equals("cancel");
+            String expected = cancel ? "probe:textures/waypoint_icons/camp_check.png" : savedIcon;
+            String query = cancel ? "camp_check" : (ghw ? "key_Y" : savedIcon);
+            Object editor = on(client, () -> {
+                Object current = rightClickStone(map, id);
+                require(field(current, "selected") == null, "no icon override before save");
+                changeName(current, "Pine Ridge", PERSONAL_NAME, true);
+                return current;
             });
-            if (finish.equals("cancel")) screenshot("icon-picker");
+            if (cancel) screenshot("map-editor");
+            Object picker = on(client, () -> {
+                click(editor, labeled(editor, "pick_icon"));
+                return activeScreen();
+            });
+            if (cancel) screenshot("icon-picker");
             on(client, () -> {
-                enterText(picker,field(picker,"search"),"camp_check");
-                click(picker,button(picker,"camp_check")); click(picker,labeled(picker,"use_icon"));
-                require(activeScreen()==editor, "picker returned to editor");
-                checkEqual("probe:textures/waypoint_icons/camp_check.png",field(editor,"selected").toString(),"resource pack icon");
-                click(editor,labeled(editor,finish)); require(activeScreen()==map && view.equals(mapView(map)),"same map and zoom");
+                enterText(picker, field(picker, "search"), query);
+                List<?> matches = (List<?>) field(picker, "matches");
+                require(!matches.isEmpty(), "icon search " + query);
+                checkEqual(expected, matches.get(0).toString(), "first result for " + query);
+                click(picker, ((List<?>) field(picker, "cells")).get(0));
+                checkEqual(expected, field(picker, "selected").toString(), "selected preview");
+                record(cancel ? "icon_resource_pack" : "icon_search", query + " -> " + expected);
+                return null;
+            });
+            if (!cancel) screenshot("icon-search");
+            on(client, () -> {
+                click(picker, labeled(picker, "use_icon"));
+                require(activeScreen() == editor, "picker returned to editor");
+                checkEqual(expected, field(editor, "selected").toString(), "chosen icon");
+                checkEqual(PERSONAL_NAME, invoke(field(editor, "name"), "m_94155_"), "picker preserved name");
+                click(editor, labeled(editor, finish));
+                require(activeScreen() == map && view.equals(mapView(map)), "same map and zoom");
                 return null;
             });
         }
-        await("saved icon drawn on map",client,() -> {
-            var point=invoke(targetPin(map,id),"waypoint");
-            return "probe:textures/waypoint_icons/camp_check.png".equals(String.valueOf(invoke(type("io.github.perarisu.waystonesbetterui.compat.diorama.DioramaWaystonePins"),"texture",point)));
+        await("saved icon and alias on map", client, () -> {
+            Object point = invoke(targetPin(map, id), "waypoint");
+            return PERSONAL_NAME.equals(field(point, "name")) && savedIcon.equals(String.valueOf(invoke(type(PINS), "texture", point)));
         });
-        try (var files=Files.list(Path.of("config/waystones_better_ui/icons"))) {
-            String json=Files.readString(files.findFirst().orElseThrow()); require(json.contains(id.toString()) && json.contains("camp_check.png"),"saved on disk");
+        on(client, () -> {
+            Object reopened = rightClickStone(map, id);
+            checkEqual(PERSONAL_NAME, invoke(field(reopened, "name"), "m_94155_"), "reopened personal name");
+            checkEqual(savedIcon, field(reopened, "selected").toString(), "reopened personal icon");
+            click(reopened, labeled(reopened, "cancel"));
+            require(activeScreen() == map && view.equals(mapView(map)), "reopened editor retained view");
+            return null;
+        });
+        checkEqual("Pine Ridge", on(server, () -> serverName(26)), "alias kept shared name");
+        try (var files = Files.list(Path.of("config/waystones_better_ui/icons"))) {
+            String json = Files.readString(files.filter(path -> path.toString().endsWith(".json")).findFirst().orElseThrow());
+            require(json.contains(id.toString()) && json.contains(savedIcon) && json.contains(PERSONAL_NAME), "saved on disk");
         }
-        record("map_editor", "custom pack search, select, cancel, save, live map refresh, profile file and camera verified");
+        record("map_editor", "Chinese keyboard, backspace, insertText, cancel, save, reopen, profile and map camera verified. Server Pine Ridge, local " + PERSONAL_NAME);
+        return savedIcon;
     }
 
     private static void testMapTravel() throws Exception {
@@ -366,15 +470,23 @@ public final class WaystoneInteractionProbe {
         });
         await("client stands at the origin", client, () -> Math.abs((double) invoke(player, "m_20185_") - 0.5) < 1);
         await("known minimap pin before first fullscreen map",client,() -> {
-            var textures=(java.util.Map<?,?>)field(type("io.github.perarisu.waystonesbetterui.compat.diorama.DioramaWaystonePins"),"TEXTURES");
+            var textures=(java.util.Map<?,?>)field(type(PINS),"TEXTURES");
             for (Object p:textures.keySet()) if (target.equals(field(p,"id"))) return true;
             return false;
         });
         screenshot("hud-before-map"); record("minimap_before_map",target);
         Object map = openMap();
         await("initial native pin layout", client, () -> targetPin(map, target) != null);
+        Object color = on(client, () -> {
+            Object pin = targetPin(map, target);
+            Object point = invoke(pin, "waypoint");
+            checkEqual("Pine Ridge", field(point, "name"), "initial map label");
+            MapPinChecks.verify(pin);
+            return field(point, "color");
+        });
         screenshot("map-pins");
-        testMapEditor(map,target);
+        String savedIcon = testMapEditor(map, target);
+        screenshot("map-customized");
         MapView beforeDrag = on(client, () -> mapView(map));
         pointAtPin(map, target, true);
         await("drag panned without opening travel", client, () -> activeScreen() == map && !mapView(map).equals(beforeDrag));
@@ -392,9 +504,19 @@ public final class WaystoneInteractionProbe {
         await("enabled confirm after quote", client, () -> message(second, "map.waystones_better_ui.quote") != null
                 && Boolean.TRUE.equals(field(confirmButton(second), "f_93623_")));
         on(client, () -> {
-            checkEqual("Pine Ridge", invoke(invoke(second, "m_96636_"), "getString"), "selected stone title");
+            checkEqual("WaystonePanel", second.getClass().getSuperclass().getSimpleName(), "shared dialog style");
+            Object title = invoke(second, "m_96636_");
+            checkEqual("gui.waystones_better_ui.confirm_travel", invoke(invoke(title, "m_214077_"), "m_237508_"), "confirmation title");
+            require(!invoke(title, "getString").toString().contains("waystones_better_ui."), "localized dialog title");
+            checkEqual(PERSONAL_NAME, invoke(field(second, "destinationName"), "getString"), "selected name");
+            Object stone = field(second, "destination");
+            checkEqual(target, invoke(stone, "getWaystoneUid"), "selected destination");
+            checkEqual(savedIcon, invoke(type("io.github.perarisu.waystonesbetterui.client.WaystoneIcons"), "resolve", stone).toString(), "selected icon");
+            String location = (String) invoke(field(second, "location"), "getString");
+            require(location.contains("26, ") && location.endsWith(", 8") && !location.contains("waystones_better_ui."), "dimension and position: " + location);
+            record("map_confirmation", invoke(title, "getString") + " / " + PERSONAL_NAME + " / " + location + " / " + savedIcon);
             String quote = (String) invoke(message(second, "map.waystones_better_ui.quote"), "getString");
-            require(quote.contains("Amber Camp") && !quote.contains("waystones_better_ui."), "localized source and cost: " + quote);
+            require(quote.contains(SHARED_NAME) && !quote.contains("waystones_better_ui."), "localized source and cost: " + quote);
             record("map_quote", quote);
             click(second, confirmButton(second));
             return null;
@@ -412,9 +534,18 @@ public final class WaystoneInteractionProbe {
         });
         await("stand beyond physical origin range", client, () -> Math.abs((double) invoke(player, "m_20185_") - 36.5) < 1);
         Object secondMap = openMap();
+        await("reopened map pins", client, () -> targetPin(secondMap, target) != null);
+        on(client, () -> {
+            Object point = invoke(targetPin(secondMap, target), "waypoint");
+            checkEqual(color, field(point, "color"), "stable outline color across map sessions");
+            checkEqual(PERSONAL_NAME, field(point, "name"), "reopened map alias");
+            record("map_reopened_color", String.format("#%08X", color));
+            return null;
+        });
         pointAtPin(secondMap, target, false);
         Object rejected = dialog(secondMap);
         await("server denied inventory cooldown", client, () -> message(rejected, "map.waystones_better_ui.cooldown") != null);
+        screenshot("map-cooldown");
         on(client, () -> {
             require(Boolean.FALSE.equals(field(confirmButton(rejected), "f_93623_")), "blocked confirmation");
             String cooldown = (String) invoke(message(rejected, "map.waystones_better_ui.cooldown"), "getString");
