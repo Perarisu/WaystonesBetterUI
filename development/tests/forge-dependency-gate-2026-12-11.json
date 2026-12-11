@@ -1,0 +1,48 @@
+{
+  "forge": "1.20.1-47.4.28",
+  "java": "openjdk version \"17.0.11\" 2024-04-16 LTS",
+  "addon_sha256": "049f0235d4787af592eb7c850ade543d98a6d4040f48b9f7f0cd19fb6f28584f",
+  "cases": [
+    {
+      "case": "no-maps",
+      "passed": true,
+      "exit": 0,
+      "mods": [
+        "waystones-better-ui-forge-1.20.1-0.1.0-dev.jar",
+        "[传送石碑／指路石] waystones-forge-1.20.1-14.1.21.jar",
+        "[Balm] balm-forge-1.20.1-7.3.44.jar"
+      ],
+      "evidence": [
+        "[11Dec2026 21:48:39.414] [main/DEBUG] [net.minecraftforge.fml.javafmlmod.FMLModContainer/LOADING]: Creating FMLModContainer instance for io.github.perarisu.waystonesbetterui.WaystonesBetterUI",
+        "[11Dec2026 21:48:53.919] [Server thread/INFO] [net.minecraft.server.dedicated.DedicatedServer/]: Done (3.898s)! For help, type \"help\""
+      ],
+      "timed_out": false
+    },
+    {
+      "case": "missing-waystones",
+      "passed": true,
+      "exit": 0,
+      "mods": [
+        "waystones-better-ui-forge-1.20.1-0.1.0-dev.jar",
+        "[Balm] balm-forge-1.20.1-7.3.44.jar"
+      ],
+      "evidence": [
+        "Mod ID: 'waystones', Requested by: 'waystones_better_ui', Expected range: '[14.1.17,15)', Actual version: '[MISSING]'"
+      ],
+      "timed_out": false
+    },
+    {
+      "case": "missing-balm",
+      "passed": true,
+      "exit": 0,
+      "mods": [
+        "waystones-better-ui-forge-1.20.1-0.1.0-dev.jar",
+        "[传送石碑／指路石] waystones-forge-1.20.1-14.1.21.jar"
+      ],
+      "evidence": [
+        "Mod ID: 'balm', Requested by: 'waystones_better_ui', Expected range: '[7.3.28,8)', Actual version: '[MISSING]'"
+      ],
+      "timed_out": false
+    }
+  ]
+}
