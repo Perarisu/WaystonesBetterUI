@@ -166,7 +166,10 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       this.addRenderableWidget(this.search);
       this.clearSearch = (WaystoneBrowserScreen.ActionButton)this.addRenderableWidget(
          new WaystoneBrowserScreen.ActionButton(
-            this.mainX + this.mainWidth - 18, this.bodyTop + 2, 16, 16, label("clear_search"), () -> this.search.setValue("")
+            this.mainX + this.mainWidth - 18, this.bodyTop + 2, 16, 16, label("clear_search"), () -> {
+               this.search.setValue("");
+               this.setFocused(this.search);
+            }
          )
       );
       this.clearSearch.icon = WaystoneBrowserScreen.Icon.CLOSE;
@@ -378,6 +381,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       if (this.mayForget(stone)) {
          this.option(4, "forget_action", () -> this.openDialog(Dialog.FORGET, stone)).red = true;
       }
+      this.setFocused(this.overlay.get(0));
    }
 
    private ActionButton option(int index, String key, Runnable action) {
@@ -569,15 +573,16 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          List<AbstractWidget> focusable = this.overlay.stream().filter(w -> w.active && w.visible).toList();
          if (!focusable.isEmpty()) {
             int index = focusable.indexOf(this.getFocused());
-            int delta = !hasShiftDown() && key != 265 ? 1 : -1;
-            this.setFocused((GuiEventListener)focusable.get(Math.floorMod(index + delta, focusable.size())));
+            boolean backwards = key == 265 || (key == 258 && hasShiftDown());
+            if (backwards && index < 0) index = 0;
+            this.setFocused(focusable.get(Math.floorMod(index + (backwards ? -1 : 1), focusable.size())));
          }
 
          return true;
       } else if (key != 257 && key != 335) {
          return true;
       } else {
-         if (this.getFocused() instanceof WaystoneBrowserScreen.ActionButton b && b.active) {
+         if (this.getFocused() instanceof ActionButton b && this.overlay.contains(b) && b.active && b.visible) {
             b.onPress();
             return true;
          }
@@ -672,7 +677,12 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          }
 
          boolean handled = super.mouseClicked(x, y, button);
-         if (this.getFocused() != null && !this.children().contains(this.getFocused())) {
+         // The container assigns focus to the pressed widget after running its action.
+         if (this.contextStone != null) {
+            this.setFocused(this.overlay.get(0));
+         } else if (this.getFocused() == this.clearSearch) {
+            this.setFocused(this.search);
+         } else if (this.getFocused() != null && !this.children().contains(this.getFocused())) {
             this.setFocused(null);
          }
 

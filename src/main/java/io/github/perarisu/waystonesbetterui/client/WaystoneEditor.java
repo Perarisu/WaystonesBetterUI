@@ -123,13 +123,13 @@ public final class WaystoneEditor extends WaystonePanel {
         return super.keyPressed(key, scanCode, modifiers);
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
+    @Override boolean panelClicked(double mx, double my, int button) {
         if (button == 1 && name.isMouseOver(mx, my)) {
             name.setValue("");
             setFocused(name);
             return true;
         }
-        return super.mouseClicked(mx, my, button);
+        return super.panelClicked(mx, my, button);
     }
 
     @Override public void tick() {
@@ -171,16 +171,14 @@ public final class WaystoneEditor extends WaystonePanel {
         if (container && minecraft.player != null) minecraft.player.closeContainer();
         else ForgeHooksClient.popGuiLayer(minecraft);
     }
-    @Override public void render(GuiGraphics g, int mx, int my, float dt) {
-        background(g);
+    @Override void renderContents(GuiGraphics g, int mx, int my) {
         OreUiPaint.text(g, font, nameLabel(), x + 44, y + 40, w - 60, OreUiPaint.TEXT, 1);
         Component footer = error != null ? error : location;
         OreUiPaint.text(g, font, footer, x + 12, y + actionsY + 6, locationWidth,
                 error != null ? OreUiPaint.WARNING : OreUiPaint.MUTED, 1);
-        super.render(g, mx, my, dt);
         if (font.width(footer) > locationWidth && mx >= x + 12 && mx < x + 12 + locationWidth
                 && my >= y + actionsY && my < y + actionsY + 20) {
-            g.renderTooltip(font, footer, mx, my);
+            setTooltipForNextRenderPass(font.split(footer, w - 24));
         }
     }
 }

@@ -191,7 +191,12 @@ public final class WaystoneInteractionProbe {
         Object screen = label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))
                 ? testListEditor(initial, from, source) : initial;
         Object box = on(client, () -> field(screen, "search"));
-        on(client, () -> { enterText(screen, box, query); return null; });
+        on(client, () -> {
+            enterText(screen, box, "test");
+            click(screen, labeled(screen, "clear_search"));
+            typeInFocusedField(screen, box, query);
+            return null;
+        });
         await("filter " + destination, client, () -> {
             if (!query.equals(invoke(box, "m_94155_"))) return false;
             return visibleDestinations(screen).equals(List.of(destination)) && button(screen, destination) != null;
@@ -289,7 +294,12 @@ public final class WaystoneInteractionProbe {
             click(screen, labeled(screen, "cancel"));
             require(activeScreen() == screen && visibleDestinations(screen).contains(origin), "forget cancelled");
             rowMenu(screen, origin);
-            click(screen, labeled(screen, "edit"));
+            checkEqual(labeled(screen, "edit"), invoke(screen, "m_7222_"), "menu focus starts on Edit");
+            invoke(screen, "m_7933_", 265, 0, 0);
+            checkEqual(labeled(screen, "forget_action"), invoke(screen, "m_7222_"), "Up wraps to the last row");
+            invoke(screen, "m_7933_", 264, 0, 0);
+            invoke(screen, "m_7933_", 257, 0, 0);
+            record("menu_navigation", "more, up to forget, down to edit, enter");
             Object current = activeScreen();
             changeName(current, origin, SHARED_NAME, false);
             Object tile = labeled(current, "pick_icon");
@@ -490,7 +500,18 @@ public final class WaystoneInteractionProbe {
         });
         List<?> defaults = on(client, () -> List.copyOf((List<?>) field(picker, "matches")));
         on(client, () -> {
+            Object window = invoke(client, "m_91268_");
+            invoke(picker, "m_6574_", client, 160, 120);
+            checkEqual(0.5f, invoke(picker, "contentScale"), "small logical screen");
+            Object reset = labeled(picker, "icon_default");
+            require((int) invoke(reset, "m_5711_") > 0, "reset button has positive width");
+            click(picker, reset);
+            require(field(picker, "selected") == null, "scaled reset button click");
+            int index = defaults.stream().map(Object::toString).toList().indexOf(draftIcon);
+            click(picker, ((List<?>) field(picker, "cells")).get(index));
+            invoke(picker, "m_6574_", client, invoke(window, "m_85445_"), invoke(window, "m_85446_"));
             checkEqual(draftIcon, field(picker, "selected").toString(), "reopened picker draft");
+            record("small_gui", "160x120 resize, 0.5 scale, clicked Reset and restored resource-pack icon, resized back");
             enterText(picker, field(picker, "search"), "minecraft:textures/item/");
             List<?> matches = (List<?>) field(picker, "matches");
             List<?> cells = (List<?>) field(picker, "cells");
@@ -504,6 +525,9 @@ public final class WaystoneInteractionProbe {
             checkEqual(1, field(picker, "offset"), "wheel advanced one row");
             click(picker, cells.get(0));
             checkEqual(matches.get(columns), field(picker, "selected"), "first visible icon after scrolling");
+            invoke(picker, "m_6050_", x, y, -1.0);
+            require(invoke(picker, "m_7222_") == null, "removed icon lost keyboard focus");
+            invoke(picker, "m_6050_", x, y, 1.0);
             record("icon_grid", matches.size() + " item textures, " + columns + " x " + rows + " cells, wheel advanced one row");
             return null;
         });
@@ -523,7 +547,7 @@ public final class WaystoneInteractionProbe {
             click(picker, labeled(picker, "clear_search"));
             checkEqual(defaults, field(picker, "matches"), "clear search restored default icons");
             checkEqual(0, field(picker, "offset"), "clear search reset scroll");
-            enterText(picker, field(picker, "search"), "probe:no_such_icon_031");
+            typeInFocusedField(picker, field(picker, "search"), "probe:no_such_icon_031");
             require(((List<?>) field(picker, "matches")).isEmpty() && cells.isEmpty(), "empty query has no stale cells");
             return null;
         });
@@ -792,12 +816,18 @@ public final class WaystoneInteractionProbe {
 
     private static void enterText(Object screen, Object box, String query) throws Exception {
         click(screen, box);
+        typeInFocusedField(screen, box, query);
+    }
+
+    private static void typeInFocusedField(Object screen, Object box, String query) throws Exception {
+        require((boolean) invoke(box, "m_93696_"), "typed search field is focused");
         for (char c : query.toCharArray()) invoke(screen, "m_5534_", c, 0);
         checkEqual(query, invoke(box, "m_94155_"), "typed search value");
     }
 
     private static void click(Object screen, Object widget) throws Exception {
-        double scale = screen.getClass().getName().equals(SCREEN) ? (float) invoke(screen, "contentScale") : 1.0;
+        boolean scaled = screen.getClass().getName().equals(SCREEN) || screen.getClass().getSuperclass().getSimpleName().equals("WaystonePanel");
+        double scale = scaled ? (float) invoke(screen, "contentScale") : 1.0;
         double x = ((int) invoke(widget, "m_252754_") + (int) invoke(widget, "m_5711_") / 2.0) * scale;
         double y = ((int) invoke(widget, "m_252907_") + (int) invoke(widget, "m_93694_") / 2.0) * scale;
         require(Boolean.TRUE.equals(invoke(screen, "m_6375_", x, y, 0)), "widget handled a left-click at " + x + "," + y);

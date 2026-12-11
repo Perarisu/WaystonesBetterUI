@@ -47,7 +47,10 @@ final class WaystoneIconPicker extends WaystonePanel {
         search.setValue(query);
         addRenderableWidget(search);
         setInitialFocus(search);
-        clear = closeButton(w - 30, 66, 16, label("clear_search"), () -> search.setValue(""));
+        clear = closeButton(w - 30, 66, 16, label("clear_search"), () -> {
+            search.setValue("");
+            setFocused(search);
+        });
         search.setResponder(value -> {
             query = value;
             offset = 0;
@@ -88,6 +91,7 @@ final class WaystoneIconPicker extends WaystonePanel {
     }
 
     private void grid() {
+        if (cells.contains(getFocused())) setFocused(null);
         cells.forEach(this::removeWidget);
         cells.clear();
         int start = offset * columns;
@@ -110,7 +114,7 @@ final class WaystoneIconPicker extends WaystonePanel {
         }
     }
 
-    @Override public boolean mouseClicked(double mx, double my, int button) {
+    @Override boolean panelClicked(double mx, double my, int button) {
         if (button == 0 && maxOffset() > 0 && mx >= x + w - 20 && mx < x + w - 8
                 && my >= y + GRID_Y && my < gridBottom()) {
             dragging = true;
@@ -118,15 +122,18 @@ final class WaystoneIconPicker extends WaystonePanel {
             scrollTo(OreUiPaint.scrollOffset(my, y + GRID_Y, gridBottom(), totalRows(), rows));
             return true;
         }
-        return super.mouseClicked(mx, my, button);
+        boolean handled = super.panelClicked(mx, my, button);
+        // ContainerEventHandler assigns focus to the clicked button after its onPress callback.
+        if (handled && getFocused() == clear) setFocused(search);
+        return handled;
     }
 
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    @Override boolean panelDragged(double mx, double my, int button, double dx, double dy) {
         if (dragging && button == 0 && maxOffset() > 0) {
             scrollTo(OreUiPaint.scrollOffset(my, y + GRID_Y, gridBottom(), totalRows(), rows));
             return true;
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return super.panelDragged(mx, my, button, dx, dy);
     }
 
     @Override public boolean mouseReleased(double mx, double my, int button) {
@@ -134,18 +141,17 @@ final class WaystoneIconPicker extends WaystonePanel {
         return super.mouseReleased(mx, my, button);
     }
 
-    @Override public boolean mouseScrolled(double mx, double my, double delta) {
+    @Override boolean panelScrolled(double mx, double my, double delta) {
         if (mx >= x + 8 && mx < x + w - 8 && my >= y + GRID_Y - 4 && my < gridBottom() + 4) {
             scrollTo(offset - (int) Math.signum(delta));
             return true;
         }
-        return super.mouseScrolled(mx, my, delta);
+        return super.panelScrolled(mx, my, delta);
     }
 
     @Override public void onClose() { ForgeHooksClient.popGuiLayer(minecraft); }
 
-    @Override public void render(GuiGraphics graphics, int mx, int my, float dt) {
-        background(graphics);
+    @Override void renderContents(GuiGraphics graphics, int mx, int my) {
         ResourceLocation id = preview();
         displayed = id;
         WaystoneIcons.draw(graphics, id, x + 12, y + 34, 24);
@@ -155,9 +161,8 @@ final class WaystoneIconPicker extends WaystonePanel {
             OreUiPaint.centered(graphics, font, label("no_icons"), x + 12, (y + GRID_Y + gridBottom()) / 2 - 4, w - 24, OreUiPaint.MUTED, 1);
         }
         OreUiPaint.scrollbar(graphics, x + w - 16, y + GRID_Y, gridBottom(), totalRows(), rows, offset);
-        super.render(graphics, mx, my, dt);
         if (mx >= x + 12 && mx < x + w - 12 && my >= y + 32 && my < y + 60 && font.width(id.toString()) > w - 56) {
-            graphics.renderTooltip(font, font.split(Component.literal(id.toString()), w - 24), mx, my);
+            setTooltipForNextRenderPass(font.split(Component.literal(id.toString()), w - 24));
         }
     }
 }
