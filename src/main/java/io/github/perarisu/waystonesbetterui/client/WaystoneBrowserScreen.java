@@ -1153,6 +1153,12 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       }
    }
 
+   static Component location(IWaystone stone) {
+      BlockPos pos = stone.getPos();
+      return dimensionName(stone.getDimension().location().toString()).copy()
+            .append(" · " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
+   }
+
    public static Component dimensionName(String dimension) {
       ResourceLocation id = ResourceLocation.parse(dimension);
       String path = id.getPath().replace('/', '.');

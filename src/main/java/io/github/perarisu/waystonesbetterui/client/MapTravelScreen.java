@@ -23,9 +23,7 @@ public final class MapTravelScreen extends WaystonePanel {
         super("confirm_travel");
         this.destination = destination;
         destinationName = WaystoneBrowserScreen.waystoneName(destination);
-        var position = destination.getPos();
-        location = WaystoneBrowserScreen.dimensionName(destination.getDimension().location().toString()).copy()
-                .append(" · " + position.getX() + ", " + position.getY() + ", " + position.getZ());
+        location = WaystoneBrowserScreen.location(destination);
     }
 
     public static void open(IWaystone stone) {
@@ -36,11 +34,10 @@ public final class MapTravelScreen extends WaystonePanel {
 
     @Override
     protected void init() {
-        panel(316, 124);
-        action(w - 21, 3, 17, 16, Component.literal("×"), false, this::onClose);
+        panel(328, 144);
         int buttonWidth = (w - 28) / 2;
-        action(10, h - 24, buttonWidth, 18, label("cancel"), false, this::onClose);
-        confirm = action(w - buttonWidth - 10, h - 24, buttonWidth, 18, text("travel"), true, () -> request(true));
+        action(12, buttonWidth, label("cancel"), false, this::onClose);
+        confirm = action(16 + buttonWidth, buttonWidth, text("travel"), true, () -> request(true));
         confirm.active = available;
     }
 
@@ -78,17 +75,21 @@ public final class MapTravelScreen extends WaystonePanel {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         background(graphics);
-        WaystoneIcons.draw(graphics, WaystoneIcons.resolve(destination), x + 12, y + 31, 32);
-        OreUiPaint.text(graphics, font, destinationName, x + 52, y + 36, w - 64, OreUiPaint.TEXT, 1.1f);
-        OreUiPaint.text(graphics, font, location, x + 52, y + 51, w - 64, OreUiPaint.MUTED, 0.9f);
-        graphics.drawWordWrap(font, fittedStatus(w - 24), x + 12, y + 70, w - 24, available ? OreUiPaint.BLUE : OreUiPaint.TEXT);
+        WaystoneIcons.draw(graphics, WaystoneIcons.resolve(destination), x + 16, y + 36, 40);
+        Component name = destinationName.copy().withStyle(net.minecraft.ChatFormatting.BOLD);
+        OreUiPaint.text(graphics, font, name, x + 68, y + 44, w - 84, OreUiPaint.TEXT, 1);
+        OreUiPaint.text(graphics, font, location, x + 68, y + 60, w - 84, OreUiPaint.MUTED, 1);
+        int lineY = y + 84;
+        for (var line : font.split(fittedStatus(w - 32), w - 32)) {
+            if (lineY + font.lineHeight > y + h - OreUiPaint.FOOTER) break;
+            graphics.drawString(font, line, x + 16, lineY, available ? OreUiPaint.BLUE : OreUiPaint.TEXT, false);
+            lineY += font.lineHeight;
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (mouseX >= x + 12 && mouseX < x + w - 12 && mouseY >= y + 31 && mouseY < y + 92) {
-            if (mouseY < y + 48 && OreUiPaint.textWidth(font, destinationName, 1.1f) > w - 64) {
-                graphics.renderTooltip(font, destinationName, mouseX, mouseY);
-            } else if (mouseY >= y + 68 && font.width(status) > w - 24) {
-                graphics.renderTooltip(font, font.split(status, w - 24), mouseX, mouseY);
-            }
+        if (mouseX >= x + 16 && mouseX < x + w - 16 && mouseY >= y + 36 && mouseY < y + h - OreUiPaint.FOOTER) {
+            Component full = mouseY < y + 56 ? name : mouseY < y + 80 ? location : status;
+            int availableWidth = full == status ? w - 32 : w - 84;
+            if (font.width(full) > availableWidth) graphics.renderTooltip(font, font.split(full, w - 32), mouseX, mouseY);
         }
     }
 
