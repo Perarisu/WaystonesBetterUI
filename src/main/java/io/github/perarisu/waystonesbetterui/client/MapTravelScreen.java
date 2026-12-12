@@ -138,7 +138,7 @@ public final class MapTravelScreen extends WaystonePanel {
         if (mouseX >= x + 12 && mouseX < x + w - 12 && mouseY >= y + 36 && mouseY < bottom) {
             Component full = mouseY >= statusTop ? status : mouseY < y + 54 || !hasLocation ? name : location;
             int availableWidth = full == status ? w - 24 : w - 68;
-            if (font.width(full) > availableWidth) setTooltipForNextRenderPass(font.split(full, w - 24));
+            if (font.width(full) > availableWidth) tips.offer(full);
         }
     }
 

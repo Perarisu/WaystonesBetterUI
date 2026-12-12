@@ -40,6 +40,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private static final int LIST_TOP = OreUiPaint.HEADER + TAB_HEIGHT + 8 + OreUiPaint.CONTROL + 6;
    private static final int OPTION_HEIGHT = 20;
    private final OreButton.Press press = new OreButton.Press(this);
+   private final OreTooltip tips = new OreTooltip();
    private final Map<UUID, OreButton> moreButtons = new LinkedHashMap<>();
    private final WaystoneFavoriteStore store;
    private final String profile;
@@ -980,6 +981,14 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       super.render(g, behindOverlay ? -1 : mouseX, behindOverlay ? -1 : mouseY, partialTick);
       this.renderEntryGesture(g);
       this.renderDimensionGesture(g);
+      if (!behindOverlay) {
+         var target = minecraft.getLastInputType().isKeyboard() ? getFocused() : getChildAt(mouseX, mouseY).orElse(null);
+         if (target instanceof OreButton button && button.highlighted() && !button.down()
+               && (button.kind == Kind.STAR || button.kind == Kind.MORE || button.kind == Kind.PREVIOUS || button.kind == Kind.NEXT)) {
+            tips.offer(button, button.getMessage());
+         }
+      }
+      tips.render(g, font, width, height, mouseX, mouseY, !behindOverlay && !sortGesture().active() && scrollbarDrag == null);
       if (this.dialog != null || this.contextStone != null) {
          g.flush();
          g.pose().pushPose();
@@ -1203,7 +1212,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          OreUiPaint.text(g, font, getMessage(), getX() + 7, textY, available, OreUiPaint.TEXT, 1);
          OreUiPaint.text(g, font, amount, getX() + width - countWidth - 6, textY, countWidth,
                selected ? OreUiPaint.BLUE : OreUiPaint.MUTED, 1);
-         if (hover && font.width(getMessage()) > available) setTooltipForNextRenderPass(getMessage());
+         if (hover && font.width(getMessage()) > available) tips.offer(this, getMessage());
       }
    }
 
@@ -1282,9 +1291,9 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          int feeColor = active || current ? OreUiPaint.BLUE : OreUiPaint.MUTED;
          if (!current && cost > minecraft.player.experienceLevel && !minecraft.player.getAbilities().instabuild) feeColor = OreUiPaint.WARNING;
          OreUiPaint.text(g, font, status, feeX, top + 5, feeWidth, feeColor, 1);
-         if (isHovered() && !entryGesture.active() && (font.width(getMessage()) > textWidth
+         if ((isHovered() || highlighted()) && !entryGesture.active() && (font.width(getMessage()) > textWidth
                || font.width(detail) > detailWidth || font.width(status) > feeWidth)) {
-            setTooltipForNextRenderPass(getMessage().copy().append("\n").append(location(stone)).append("\n").append(status));
+            tips.offer(this, getMessage().copy().append("\n").append(location(stone)).append("\n").append(status));
          }
       }
    }

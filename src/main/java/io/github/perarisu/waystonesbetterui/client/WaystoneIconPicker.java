@@ -7,7 +7,6 @@ import net.blay09.mods.waystones.api.IWaystone;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -110,7 +109,6 @@ final class WaystoneIconPicker extends WaystonePanel {
             Component title = Component.literal(WaystoneIconIndex.titleOf(id));
             Button button = icon(gridLeft + cell % columns * STRIDE, GRID_Y + cell / columns * STRIDE, 24,
                     title, () -> id, () -> id.equals(displayed), () -> selected = id);
-            button.setTooltip(Tooltip.create(title.copy().append("\n").append(id.toString())));
             cells.add(button);
         }
     }
@@ -202,7 +200,7 @@ final class WaystoneIconPicker extends WaystonePanel {
         OreUiPaint.scrollbar(graphics, track, scrollbarDrag != null || track.contains(mx, my));
         if (mx >= x + 12 && mx < x + w - 12 && my >= y + 30 && my < y + 62
                 && (font.width(path) > w - 64 || font.width(title) > w - 64)) {
-            setTooltipForNextRenderPass(font.split(title.copy().append("\n").append(path), w - 24));
+            tips.offer(title.copy().append("\n").append(path));
         }
     }
 }

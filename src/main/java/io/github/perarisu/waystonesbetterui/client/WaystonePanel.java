@@ -1,24 +1,20 @@
 package io.github.perarisu.waystonesbetterui.client;
 
-import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 
 abstract class WaystonePanel extends Screen {
     private final OreButton.Press press = new OreButton.Press(this);
     int x, y, w, h, actionsY;
     private float contentScale = 1;
     private int logicalWidth, logicalHeight;
-    private List<FormattedCharSequence> tooltipLines;
-    private ClientTooltipPositioner tooltipPositioner;
+    final OreTooltip tips = new OreTooltip();
 
     WaystonePanel(String title) { super(label(title)); }
     static Component label(String key) { return Component.translatable("gui.waystones_better_ui." + key); }
@@ -34,7 +30,6 @@ abstract class WaystonePanel extends Screen {
         y = (logicalHeight - h) / 2;
         actionsY = h - (OreUiPaint.FOOTER + OreUiPaint.CONTROL) / 2;
         press.cancel();
-        tooltipLines = null;
         closeButton(w - 20, 4, 16, label("close"), this::onClose);
     }
 
@@ -61,6 +56,10 @@ abstract class WaystonePanel extends Screen {
             @Override public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
                 selected = isSelected.getAsBoolean();
                 super.renderWidget(graphics, mouseX, mouseY, partialTick);
+                if (highlighted() && !down()) {
+                    Component hint = size >= 36 ? caption : caption.copy().append("\n").append(texture.get().toString());
+                    tips.offer(this, hint);
+                }
             }
 
             @Override void renderIcon(GuiGraphics graphics, int centerX, int centerY, int color) {
@@ -105,17 +104,6 @@ abstract class WaystonePanel extends Screen {
         return super.mouseScrolled(mx, my, delta);
     }
 
-    // Screen.renderWithTooltip normally draws after the panel transform has been popped.
-    @Override public void setTooltipForNextRenderPass(List<FormattedCharSequence> lines,
-                                                      ClientTooltipPositioner positioner, boolean replace) {
-        if (contentScale == 1) {
-            super.setTooltipForNextRenderPass(lines, positioner, replace);
-        } else if (tooltipLines == null || replace) {
-            tooltipLines = lines;
-            tooltipPositioner = positioner;
-        }
-    }
-
     @Override public final void render(GuiGraphics g, int mouseX, int mouseY, float dt) {
         int mx = (int) Math.floor(mouseX / contentScale);
         int my = (int) Math.floor(mouseY / contentScale);
@@ -128,11 +116,7 @@ abstract class WaystonePanel extends Screen {
             OreUiPaint.panel(g, font, title, x, y, w, h, OreUiPaint.FOOTER);
             renderContents(g, mx, my);
             super.render(g, mx, my, dt);
-            if (tooltipLines != null) {
-                g.renderTooltip(font, tooltipLines, (screenWidth, screenHeight, px, py, tw, th) ->
-                        tooltipPositioner.positionTooltip(logicalWidth, logicalHeight, px, py, tw, th), mx, my);
-                tooltipLines = null;
-            }
+            tips.render(g, font, logicalWidth, logicalHeight, mx, my, minecraft.screen == this);
         } finally {
             g.pose().popPose();
         }

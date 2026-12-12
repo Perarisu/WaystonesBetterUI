@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -89,7 +88,6 @@ public final class WaystoneEditor extends WaystonePanel {
         panel(320, ordinary ? 160 : 136);
         Button tile = icon(12, 36, 36, label("pick_icon"), this::preview, () -> false, () ->
                 ForgeHooksClient.pushGuiLayer(minecraft, new WaystoneIconPicker(stone, selected, id -> selected = id)));
-        tile.setTooltip(Tooltip.create(label("pick_icon")));
         name = addRenderableWidget(new OreTextField(font, x + 56, y + 50, w - 68, OreUiPaint.CONTROL, nameLabel(), false));
         name.setMaxLength(255);
         name.setValue(draftName);
@@ -196,9 +194,9 @@ public final class WaystoneEditor extends WaystonePanel {
                 error != null ? OreUiPaint.WARNING : OreUiPaint.MUTED, 1);
         if (mx < x + 12 || mx >= x + w - 12) return;
         if (font.width(feedback) > w - 24 && my >= feedbackTop && my < feedbackTop + 12) {
-            setTooltipForNextRenderPass(font.split(feedback, w - 24));
+            tips.offer(feedback);
         } else if (font.width(caption) > w - 68 && mx >= x + 56 && my >= y + 36 && my < y + 48) {
-            setTooltipForNextRenderPass(font.split(caption, w - 24));
+            tips.offer(caption);
         }
     }
 }
