@@ -1,3 +1,7 @@
+## 0.4.1
+
+- Set waystone and sharestone icons into recessed gray-blue slots in destination rows, drag previews, the editor, the icon picker preview and travel dialogs. The artwork keeps its original size. Map markers and click targets are unchanged.
+
 ## 0.4.0
 
 - Rebuilt the waystone and sharestone browser, action menu, forget dialog, editor, icon picker and both travel dialogs with a shared gray-blue OreUI theme. Selected tabs, current locations, raised actions, icon buttons and text fields now have distinct shapes and states.
