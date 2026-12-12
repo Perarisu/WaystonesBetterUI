@@ -1,3 +1,4 @@
+import java.awt.image.BufferedImage;
 import java.lang.instrument.Instrumentation;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -262,7 +263,9 @@ public final class WaystoneInteractionProbe {
         require(before.size() >= 2 && before.contains(destination), "unfiltered routes " + before);
         record(label + "_original_rows", before);
         screenshot(label + "-list");
+        verifyListSlots(initial, label, source, before);
         if (label.equals("waystone")) {
+            testSlotDrag(initial, destination, before);
             testAllTabHover(initial);
             testFavorites(initial, before, destination);
         }
@@ -282,7 +285,13 @@ public final class WaystoneInteractionProbe {
         record(label + "_filtered_rows", query + " -> " + destination);
         screenshot(label + "-filtered");
         on(client, () -> {
-            click(screen, button(screen, destination));
+            Object row = button(screen, destination);
+            double scale = (float) invoke(screen, "contentScale");
+            double centerX = ((int) invoke(row, "m_252754_") + 16) * scale;
+            double centerY = ((int) invoke(row, "m_252907_") + 15) * scale;
+            require((boolean) invoke(screen, "m_6375_", centerX, centerY, 0), "press icon slot");
+            require((boolean) invoke(screen, "m_6348_", centerX, centerY, 0), "release icon slot");
+            require((boolean) field(screen, "selectionSent"), "icon click selects its row");
             record(label + "_clicked", destination);
             return null;
         });
@@ -302,6 +311,79 @@ public final class WaystoneInteractionProbe {
 
     private static Object activeScreen() throws Exception { return field(client, "f_91080_"); }
 
+    private static int pixel(BufferedImage frame, double scale, int left, int top) {
+        return frame.getRGB((int) ((left + 0.5) * scale), (int) ((top + 0.5) * scale)) & 0xFFFFFF;
+    }
+
+    private static void verifySlot(BufferedImage frame, double scale, int left, int top, int size, boolean blue) {
+        int[] offsets = {0, 1, size - 2, size - 1};
+        int[] colors = {0x1E1E1F, blue ? 0x182B44 : 0x242425, blue ? 0x536071 : 0x5A5B5B, 0x1E1E1F};
+        for (int index = 0; index < offsets.length; index++) {
+            int offset = offsets[index];
+            checkEqual(colors[index], pixel(frame, scale, left + offset, top + size / 2), "slot column " + offset);
+            checkEqual(colors[index], pixel(frame, scale, left + size / 2, top + offset), "slot row " + offset);
+        }
+        if (size == 22) checkEqual(blue ? 0x29394E : 0x313233, pixel(frame, scale, left + 2, top + 2), "slot face");
+    }
+
+    private static double renderScale(Object screen) throws Exception {
+        return (float) invoke(screen, "contentScale") * (double) invoke(invoke(client, "m_91268_"), "m_85449_");
+    }
+
+    private static void verifyListSlots(Object screen, String label, String source, List<String> names) throws Exception {
+        var frame = ImageIO.read(OUTPUT.resolve(label + "-list.png").toFile());
+        on(client, () -> {
+            require(names.contains(source), "current location visible");
+            double scale = renderScale(screen);
+            int left = (int) field(screen, "mainX") + 5;
+            int top = (int) field(screen, "listTop");
+            for (int index = 0; index < names.size(); index++) {
+                boolean current = names.get(index).equals(source);
+                verifySlot(frame, scale, left, top + index * 36 + (current ? 5 : 4), 22, current);
+            }
+            record(label + "_slots", names.size() + " recessed 22x22 slots, gray destinations and blue origin");
+            return null;
+        });
+    }
+
+    private static void testSlotDrag(Object screen, String destination, List<String> original) throws Exception {
+        Object row = on(client, () -> button(screen, destination));
+        screenshot("waystone-row-hover", row);
+        var hover = ImageIO.read(OUTPUT.resolve("waystone-row-hover.png").toFile());
+        on(client, () -> {
+            int left = (int) invoke(row, "m_252754_");
+            int top = (int) invoke(row, "m_252907_");
+            double scale = renderScale(screen);
+            checkEqual(0x58585A, pixel(hover, scale, left + 3, top + 15), "row hover");
+            verifySlot(hover, scale, left + 5, top + 4, 22, false);
+            double factor = (float) invoke(screen, "contentScale");
+            require((boolean) invoke(screen, "m_6375_", (left + 16) * factor, (top + 16) * factor, 0), "hold slot");
+            return null;
+        });
+        await("icon long press", client, () -> (boolean) invoke(field(screen, "entryGesture"), "dragging"));
+        screenshot("waystone-drag", row);
+        var drag = ImageIO.read(OUTPUT.resolve("waystone-drag.png").toFile());
+        on(client, () -> {
+            verifySlot(drag, renderScale(screen), (int) invoke(row, "m_252754_") + 9,
+                    (int) invoke(row, "m_252907_") + 4, 22, true);
+            invoke(screen, "m_6348_", 1.0, 1.0, 0);
+            checkEqual(original, visibleDestinations(screen), "drag outside cancels sort");
+            require(!(boolean) field(screen, "selectionSent"), "drag did not travel");
+            record("slot_drag", "row-only hover, hold icon for blue preview, release outside without sorting or travel");
+            return null;
+        });
+    }
+
+    private static void previewScreenshot(String name, Object screen, int offset) throws Exception {
+        screenshot(name);
+        var frame = ImageIO.read(OUTPUT.resolve(name + ".png").toFile());
+        on(client, () -> {
+            verifySlot(frame, renderScale(screen), (int) field(screen, "x") + 12, (int) field(screen, "y") + offset, 36, false);
+            record(name + "_slot", "36x36 preview with inset edges");
+            return null;
+        });
+    }
+
     private static void testAllTabHover(Object screen) throws Exception {
         Object tab = on(client, () -> field(screen, "allTab"));
         screenshot("waystone-all-hover", tab);
@@ -309,7 +391,7 @@ public final class WaystoneInteractionProbe {
         on(client, () -> {
             require(activeScreen() == screen && (boolean) field(tab, "selected") && (boolean) invoke(tab, "m_274382_"),
                     "All tab is selected and hovered");
-            double scale = (float) invoke(screen, "contentScale") * (double) invoke(invoke(client, "m_91268_"), "m_85449_");
+            double scale = renderScale(screen);
             // Sample away from the label, halfway through each former one-GUI-pixel outline strip.
             int x = (int) (((int) invoke(tab, "m_252754_") + (int) invoke(tab, "m_5711_") * 0.75) * scale);
             int y = (int) invoke(tab, "m_252907_");
@@ -435,7 +517,7 @@ public final class WaystoneInteractionProbe {
         screenshot("waystone-menu", edit);
         var menu = ImageIO.read(OUTPUT.resolve("waystone-menu.png").toFile());
         on(client, () -> {
-            double scale = (float) invoke(screen, "contentScale") * (double) invoke(invoke(client, "m_91268_"), "m_85449_");
+            double scale = renderScale(screen);
             int left = (int) field(screen, "menuX");
             int top = (int) field(screen, "menuY");
             int row = (int) invoke(edit, "m_93694_");
@@ -474,7 +556,7 @@ public final class WaystoneInteractionProbe {
                     (int) field(input, "top") + (int) field(input, "boxHeight"), "label and input span");
             return current;
         });
-        screenshot("waystone-editor");
+        previewScreenshot("waystone-editor", editor, 36);
         on(client, () -> { click(editor, labeled(editor, "save")); return null; });
         await("nearby rename on server", server, () -> SHARED_NAME.equals(serverName(from)));
         await("server closed the edited menu", client, () -> activeScreen() == null);
@@ -543,7 +625,7 @@ public final class WaystoneInteractionProbe {
                 record("inventory_" + action, "native inventory button, NEAREST -> Pine Ridge / " + quote);
                 return current;
             });
-            if (action.equals("cancel")) screenshot("inventory-confirmation");
+            if (action.equals("cancel")) previewScreenshot("inventory-confirmation", dialog, 34);
             on(client, () -> {
                 click(dialog, action.equals("cancel") ? labeled(dialog, "cancel") : confirmButton(dialog));
                 require(activeScreen() == null, "inventory dialog closed");
@@ -787,7 +869,7 @@ public final class WaystoneInteractionProbe {
             record("icon_grid", matches.size() + " item textures, " + columns + " x " + rows + " cells, wheel advanced one row");
             return null;
         });
-        screenshot("icon-grid");
+        previewScreenshot("icon-grid", picker, 28);
         on(client, () -> {
             List<?> matches = (List<?>) field(picker, "matches");
             List<?> cells = (List<?>) field(picker, "cells");
@@ -978,7 +1060,7 @@ public final class WaystoneInteractionProbe {
         pointAtPin(map, target, false);
         Object first = dialog(map);
         await("first server quote", client, () -> message(first, "map.waystones_better_ui.quote") != null);
-        screenshot("map-confirmation");
+        previewScreenshot("map-confirmation", first, 34);
         on(client, () -> invoke(first, "m_7933_", 256, 0, 0));
         await("cancel restores panned map", client, () -> activeScreen() == map && panned.equals(mapView(map)));
         record("map_cancel_preserved_view", panned);
