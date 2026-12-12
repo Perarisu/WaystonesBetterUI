@@ -120,7 +120,8 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       this.clearGestures();
       this.imageWidth = Mth.clamp(this.width - 16, 304, 448);
       int fixedHeight = LIST_TOP + 4 + FOOTER;
-      this.rows = Mth.clamp((this.height - 8 - fixedHeight) / ROW_HEIGHT, 3, 6);
+      int capacity = Mth.clamp((this.height - 8 - fixedHeight) / ROW_HEIGHT, 3, 6);
+      this.rows = Mth.clamp(menu.getWaystones().size(), 3, capacity);
       this.imageHeight = fixedHeight + this.rows * ROW_HEIGHT;
       this.contentScale = Math.min(1.0F, Math.min(Math.max(1, this.width - 8) / (float) this.imageWidth,
             Math.max(1, this.height - 8) / (float) this.imageHeight));
@@ -319,6 +320,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       this.favoritesTab.setMessage(label("favorites_count", this.entries.stream().filter(e -> this.favorites.contains(e.id())).count()));
       this.previous.active = this.offset > 0;
       this.next.active = this.offset + this.rows < this.filtered.size();
+      this.previous.visible = this.next.visible = this.filtered.size() > this.rows;
       this.clearSearch.visible = !this.query.isEmpty();
       if (this.getFocused() != null && !this.children().contains(this.getFocused())) {
          this.setFocused(null);
@@ -1076,12 +1078,17 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    }
 
    protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-      OreUiPaint.panel(g, font, shared ? title : label("title"), leftPos, topPos, imageWidth, imageHeight, FOOTER);
+      OreUiPaint.panel(g, font, label(shared ? "shared_title" : "title"), leftPos, topPos, imageWidth, imageHeight, FOOTER);
       g.fill(leftPos + 1, bodyTop - 8, mainX - 8, footerY, OreUiPaint.SHADOW);
       if (this.filtered.isEmpty()) {
-         Component message = label(!this.query.isBlank() ? "no_results" : (this.favoritesOnly ? "no_favorites" : "no_waystones"));
+         boolean emptyFavorites = favoritesOnly && query.isBlank();
+         Component message = label(!this.query.isBlank() ? "no_results" : (emptyFavorites ? "no_favorites" : "no_waystones"));
          List<FormattedCharSequence> lines = this.font.split(message, this.mainWidth - 26);
          int y = this.listTop + Math.max(7, (this.listBottom - this.listTop - lines.size() * 13) / 2);
+         if (emptyFavorites) {
+            OreUiPaint.star(g, mainX + mainWidth / 2 - 4, y - 10, OreUiPaint.MUTED, false);
+            y += 8;
+         }
 
          for (FormattedCharSequence line : lines) {
             g.drawString(this.font, line, this.mainX + (this.mainWidth - this.font.width(line)) / 2, y, OreUiPaint.MUTED, false);
@@ -1089,11 +1096,13 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          }
       }
 
-      int first = this.filtered.isEmpty() ? 0 : this.offset + 1;
-      Component range = label("range", first, Math.min(this.filtered.size(), this.offset + this.rows), this.filtered.size());
-      int rangeWidth = font.width(range);
-      int rangeX = this.previous.getX() - 8 - rangeWidth;
-      OreUiPaint.text(g, font, range, rangeX, footerY + 12, rangeWidth, OreUiPaint.MUTED, 1);
+      int rangeX = leftPos + imageWidth - 4;
+      if (previous.visible) {
+         Component range = label("range", offset + 1, Math.min(filtered.size(), offset + rows), filtered.size());
+         int rangeWidth = font.width(range);
+         rangeX = previous.getX() - 8 - rangeWidth;
+         OreUiPaint.text(g, font, range, rangeX, footerY + 12, rangeWidth, OreUiPaint.MUTED, 1);
+      }
       IWaystone source = this.menu.getWaystoneFrom();
       Component location = source == null ? label("choose") : label("from", waystoneName(source));
       WaystoneEntryGesture<?> gesture = this.sortGesture();

@@ -23,6 +23,7 @@
   "map.waystones_better_ui.expired": "请重新点选石碑以刷新费用。",
   "map.waystones_better_ui.quote": "%1$s · %2$s",
   "gui.waystones_better_ui.title": "传送石碑",
+  "gui.waystones_better_ui.shared_title": "共享石碑",
   "gui.waystones_better_ui.all": "全部传送点",
   "gui.waystones_better_ui.favorites": "收藏",
   "gui.waystones_better_ui.all_count": "全部传送点  %s",
@@ -38,7 +39,7 @@
   "gui.waystones_better_ui.favorite": "收藏传送点",
   "gui.waystones_better_ui.unfavorite": "取消收藏",
   "gui.waystones_better_ui.no_results": "没有匹配的传送点",
-  "gui.waystones_better_ui.no_favorites": "暂无收藏\n点击传送点右侧的星标添加收藏",
+  "gui.waystones_better_ui.no_favorites": "暂无收藏",
   "gui.waystones_better_ui.no_waystones": "尚无可用的传送点",
   "gui.waystones_better_ui.range": "%s–%s / %s",
   "gui.waystones_better_ui.previous": "上一页",
@@ -65,6 +66,6 @@
   "gui.waystones_better_ui.clear_search": "清空搜索",
   "gui.waystones_better_ui.forget_action": "遗忘此传送点",
   "gui.waystones_better_ui.forget_title": "遗忘传送点？",
-  "gui.waystones_better_ui.forget_description": "“%s”将从已激活列表移除。再次激活此石碑即可恢复。",
+  "gui.waystones_better_ui.forget_description": "“%s”将从已激活列表移除。\n再次激活此石碑即可恢复。",
   "gui.waystones_better_ui.cancel": "取消"
 }
