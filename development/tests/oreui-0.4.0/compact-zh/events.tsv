@@ -1,0 +1,83 @@
+gui_scale	4.0
+gui_size	320x240
+forge_search_short	Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.0)
+forge_search_chinese	传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.0)
+forge_search_full	Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.0)
+setup_0	Amber Camp f048dcad-2e92-480b-83c3-85db4f6f1085
+setup_12	Mountain Pass 5b85fff6-aeca-4ee0-a132-e9ed54325921
+setup_26	Pine Ridge fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3
+setup_42	Violet Dock 7b687aab-677b-4138-9035-caaaea1f96c8
+setup_55	Coral Gate e17975ae-04bb-44ba-ad0e-e1cb663acb73
+waystone_use	SUCCESS
+waystone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+waystone_original_rows	[Amber Camp, Mountain Pass, Pine Ridge]
+all_tab_hover	scale 4.0, face #A8C6FF, above #1E1E1F, below #313233
+button_release	press, release outside: no change; click inside: favorite
+list_favorites	Pine Ridge starred, favorites only, all, unstar, empty favorites, all restored
+command_menu	focus restore, no click-through, down/up reorder, 1px shared edges, dark hover, viewport bounds
+menu_navigation	more, up to forget, down to edit, enter
+renamed_use	SUCCESS
+renamed_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+list_edit	cancel forget, row menu, 36x36 tile aligned with label and 22-high input, Chinese keyboard, backspace, insertText, server save and reopen: 琥珀营地
+waystone_filtered_rows	Pine -> Pine Ridge
+waystone_clicked	Pine Ridge
+waystone_server_arrival	26.5,65.5,7.5
+waystone_client_arrival	26.5,65.5,7.5
+sharestone_use	SUCCESS
+sharestone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE
+sharestone_original_rows	[Coral Gate, Violet Dock]
+sharestone_filtered_rows	Coral -> Coral Gate
+sharestone_clicked	Coral Gate
+sharestone_server_arrival	55.5,65.5,7.5
+sharestone_client_arrival	55.5,65.5,7.5
+setup_-36	Dunes 008a41e0-46f4-4212-802d-0e94a1189aa4
+setup_-24	Depths 7a061f6f-d069-4013-a724-ba237bc6ab09
+setup_-12	End 93de0a13-f376-4e8b-861d-39bb58d96d9f
+built_in_waystone_icons	all six placed materials resolve to their own textures in the icon picker
+minimap_before_map	fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3
+fullscreen_key	key.diorama.open_map = key.keyboard.m
+map-pins_sandy_waystone_pixels	waystones_better_ui:textures/waypoint_icons/sandy_waystone.png, 12px icon, inner=36, outer=48, artwork=54, opaque edges=36, blended=0, verified 1632 framebuffer pixels, radar=true, changed under foreground=0
+map-pins_deepslate_waystone_pixels	waystones_better_ui:textures/waypoint_icons/deepslate_waystone.png, 12px icon, inner=36, outer=48, artwork=54, opaque edges=36, blended=0, verified 1632 framebuffer pixels, radar=true, changed under foreground=0
+map-pins_end_stone_waystone_pixels	waystones_better_ui:textures/waypoint_icons/end_stone_waystone.png, 12px icon, inner=36, outer=48, artwork=54, opaque edges=36, blended=0, verified 1632 framebuffer pixels, radar=true, changed under foreground=0
+map-pins_waystone_pixels	waystones_better_ui:textures/waypoint_icons/waystone.png, 12px icon, inner=36, outer=48, artwork=54, opaque edges=36, blended=0, verified 1632 framebuffer pixels, radar=true, changed under foreground=0
+map-pins_mossy_waystone_pixels	waystones_better_ui:textures/waypoint_icons/mossy_waystone.png, 12px icon, inner=36, outer=48, artwork=54, opaque edges=36, blended=0, verified 1632 framebuffer pixels, radar=true, changed under foreground=0
+map-pins_blackstone_waystone_pixels	waystones_better_ui:textures/waypoint_icons/blackstone_waystone.png, 12px icon, inner=36, outer=48, artwork=54, opaque edges=36, blended=0, verified 1632 framebuffer pixels, radar=true, changed under foreground=0
+map-pins_pixels	6 material icons verified on one frame
+diorama_minimapSize	96
+diorama_minimapPixelsPerBlock	2.0
+diorama_minimapCorner	TOP_RIGHT
+diorama_minimapShape	SQUARE
+diorama_minimapLockNorth	true
+diorama_waypointsOnMap	true
+diorama_waypointMapSize	60
+diorama_waypointMinimapSize	60
+minimap_projection	Diorama layout: 64x64, square/round, pan, 2x to 1x zoom, 45 degree rotation, distant full map pin
+map_outline_colors	{f048dcad-2e92-480b-83c3-85db4f6f1085=FF609CFF, 5b85fff6-aeca-4ee0-a132-e9ed54325921=FF60F4FF, fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3=FF60FF69, 008a41e0-46f4-4212-802d-0e94a1189aa4=FF8E60FF, 7a061f6f-d069-4013-a724-ba237bc6ab09=FF60FF83, 93de0a13-f376-4e8b-861d-39bb58d96d9f=FF73FF60}
+map_hit_area	scale=0.5, side=12, extent=14, 4 outer corners hit, edges and label excluded
+map_overlap	center and four corners select the last drawn of two managed pins in both orders
+icon_resource_pack	camp_check -> probe:textures/waypoint_icons/camp_check.png
+small_gui	160x120 resize, 0.5 scale, clicked Reset and restored resource-pack icon, resized back
+grid_keyboard	search -> Down -> End -> Space selects last texture -> Home -> Up returns to search
+icon_grid	582 item textures, 9 x 3 cells, wheel advanced one row
+icon_navigation	drag to last result, clear, zero matches, clear, reset to default, cancel retained editor draft
+icon_search	minecraft:textures/item/diamond.png -> minecraft:textures/item/diamond.png
+map_editor	Chinese keyboard, backspace, insertText, cancel, save, reopen, profile and map camera verified. Server Pine Ridge, local 天空村庄
+map-customized_pixels	minecraft:textures/item/diamond.png, 12px icon, inner=34, outer=42, artwork=68, opaque edges=34, blended=0, verified 1760 framebuffer pixels, radar=true, changed under foreground=0
+map_drag_release	fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3 at GUI 236.0,119.7392807006836
+map_pin_click	fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3 at GUI 236.0,119.7392807006836
+map_cancel_preserved_view	MapView[u=-11.5, v=-38.63945592526319, zoom=2.0, dimension=minecraft:overworld]
+map_pin_click	fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3 at GUI 236.0,119.7392807006836
+map_confirmation	确认传送 / 天空村庄 / 主世界 · 26, 65, 8 / minecraft:textures/item/diamond.png
+map_quote	琥珀营地 · 免费
+map_server_arrival	26.5,65.26636799395752,7.5
+map_client_arrival	26.5,65.26636799395752,7.5
+fullscreen_key	key.diorama.open_map = key.keyboard.m
+map_reopened_color	#FF60FF69
+map_pin_click	fc5ede4d-46b5-4afa-83a5-37bd90e5d5b3 at GUI 140.0,109.10987091064453
+map_cooldown	还需等待 120 秒
+rest_after_hit	Vitals[tick=370, health=9.0, x=0.5] -> Vitals[tick=510, health=10.0, x=0.5]
+rest_single_interval	Vitals[tick=510, health=10.0, x=0.5] -> Vitals[tick=550, health=11.0, x=0.5]
+rest_second_hit_resets_delay	Vitals[tick=550, health=8.0, x=0.5] -> Vitals[tick=690, health=9.0, x=0.5]
+rest_stopped_outside	Vitals[tick=690, health=9.0, x=37.5] -> Vitals[tick=790, health=9.0, x=37.5]
+rest_two_stones_resume	Vitals[tick=790, health=9.0, x=6.5] -> Vitals[tick=831, health=10.0, x=6.5]
+rest_two_stones_same_rate	Vitals[tick=831, health=10.0, x=6.5] -> Vitals[tick=871, health=11.0, x=6.5]
