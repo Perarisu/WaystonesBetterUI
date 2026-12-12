@@ -13,12 +13,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 abstract class WaystonePanel extends Screen {
+    private final OreButton.Press press = new OreButton.Press(this);
     int x, y, w, h, actionsY;
     private float contentScale = 1;
     private int logicalWidth, logicalHeight;
     private List<FormattedCharSequence> tooltipLines;
     private ClientTooltipPositioner tooltipPositioner;
-    private Button held;
 
     WaystonePanel(String title) { super(label(title)); }
     static Component label(String key) { return Component.translatable("gui.waystones_better_ui." + key); }
@@ -28,44 +28,45 @@ abstract class WaystonePanel extends Screen {
         contentScale = Math.min(1f, Math.min(Math.max(1, width) / 320f, Math.max(1, height) / 240f));
         logicalWidth = Math.round(Math.max(1, width) / contentScale);
         logicalHeight = Math.round(Math.max(1, height) / contentScale);
-        w = Math.min(logicalWidth - 8, preferredWidth);
-        h = Math.min(logicalHeight - 8, preferredHeight);
+        w = Math.min(logicalWidth - 16, preferredWidth);
+        h = Math.min(logicalHeight - 16, preferredHeight);
         x = (logicalWidth - w) / 2;
         y = (logicalHeight - h) / 2;
-        actionsY = h - OreUiPaint.FOOTER + 8;
-        held = null;
+        actionsY = h - (OreUiPaint.FOOTER + OreUiPaint.CONTROL) / 2;
+        press.cancel();
         tooltipLines = null;
-        closeButton(w - 25, 2, 22, label("close"), this::onClose);
+        closeButton(w - 20, 4, 16, label("close"), this::onClose);
     }
 
     public float contentScale() { return contentScale; }
 
     Button closeButton(int dx, int dy, int size, Component caption, Runnable press) {
-        return addRenderableWidget(new Button(x + dx, y + dy, size, size, caption, b -> press.run(), narration -> narration.get()) {
-            @Override protected void renderWidget(GuiGraphics g, int mx, int my, float dt) {
-                OreUiPaint.close(g, getX(), getY(), width, height, isHoveredOrFocused());
-            }
-        });
+        return addRenderableWidget(new OreButton(this.press, OreButton.Kind.CLOSE, x + dx, y + dy, size, size, caption, press));
+    }
+
+    Button actions(Component caption, Runnable submit) {
+        int half = (w - 2 * OreUiPaint.PADDING - 4) / 2;
+        action(OreUiPaint.PADDING, half, label("cancel"), false, this::onClose);
+        return action(w - OreUiPaint.PADDING - half, half, caption, true, submit);
     }
 
     Button action(int dx, int buttonWidth, Component caption, boolean primary, Runnable press) {
-        return addRenderableWidget(new Button(x + dx, y + actionsY, buttonWidth, 20, caption, b -> press.run(), narration -> narration.get()) {
-            @Override protected void renderWidget(GuiGraphics g, int mx, int my, float dt) {
-                boolean down = held == this && active;
-                OreUiPaint.button(g, getX(), getY(), width, height, primary, isHoveredOrFocused(), down, active);
-                int color = !active ? OreUiPaint.MUTED : primary ? OreUiPaint.INK : OreUiPaint.TEXT;
-                OreUiPaint.centered(g, font, getMessage(), getX() + 4, getY() + (down ? 7 : 5), width - 8, color, 1);
-            }
-        });
+        return addRenderableWidget(new OreButton(this.press, primary ? OreButton.Kind.PRIMARY : OreButton.Kind.SECONDARY,
+                x + dx, y + actionsY, buttonWidth, OreUiPaint.CONTROL, caption, press));
     }
 
     Button icon(int dx, int dy, int size, Component caption, Supplier<ResourceLocation> texture,
-                BooleanSupplier selected, Runnable press) {
-        return addRenderableWidget(new Button(x + dx, y + dy, size, size, caption, b -> press.run(), narration -> narration.get()) {
-            @Override protected void renderWidget(GuiGraphics g, int mx, int my, float dt) {
-                boolean down = held == this;
-                OreUiPaint.button(g, getX(), getY(), width, height, selected.getAsBoolean(), isHoveredOrFocused(), down, active);
-                WaystoneIcons.draw(g, texture.get(), getX() + (width - 16) / 2, getY() + (height - 18) / 2 + (down ? 2 : 0), 16);
+                BooleanSupplier isSelected, Runnable press) {
+        return addRenderableWidget(new OreButton(this.press, OreButton.Kind.TILE, x + dx, y + dy, size, size, caption, press) {
+            @Override public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                selected = isSelected.getAsBoolean();
+                super.renderWidget(graphics, mouseX, mouseY, partialTick);
+            }
+
+            @Override void renderIcon(GuiGraphics graphics, int centerX, int centerY, int color) {
+                int side = size >= 36 ? 32 : 16;
+                WaystoneIcons.draw(graphics, texture.get(), centerX - side / 2, centerY - side / 2, side);
+                if (selected) graphics.fill(centerX - 4, getY() + height - 4, centerX + 4, getY() + height - 3, OreUiPaint.INK);
             }
         });
     }
@@ -76,13 +77,11 @@ abstract class WaystonePanel extends Screen {
 
     boolean panelClicked(double mx, double my, int button) {
         if (getFocused() instanceof EditBox edit && !edit.isMouseOver(mx, my)) setFocused(null);
-        boolean handled = super.mouseClicked(mx, my, button);
-        if (handled && button == 0 && minecraft.screen == this && getFocused() instanceof Button target) held = target;
-        return handled;
+        return super.mouseClicked(mx, my, button);
     }
 
     @Override public boolean mouseReleased(double mx, double my, int button) {
-        held = null;
+        if (press.release(mx / contentScale, my / contentScale, button)) return true;
         return super.mouseReleased(mx / contentScale, my / contentScale, button);
     }
 
@@ -120,7 +119,9 @@ abstract class WaystonePanel extends Screen {
     @Override public final void render(GuiGraphics g, int mouseX, int mouseY, float dt) {
         int mx = (int) Math.floor(mouseX / contentScale);
         int my = (int) Math.floor(mouseY / contentScale);
-        g.fill(0, 0, width, height, OreUiPaint.SCRIM);
+        if (!minecraft.isWindowActive() || minecraft.screen != this) press.cancel();
+        if (minecraft.screen != this) mx = my = -1;
+        if (minecraft.screen == this) g.fill(0, 0, width, height, OreUiPaint.SCRIM);
         g.pose().pushPose();
         try {
             g.pose().scale(contentScale, contentScale, 1);

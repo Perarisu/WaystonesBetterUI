@@ -10,10 +10,11 @@ final class OreTextField extends EditBox {
     private final Font font;
     private final int left, top, boxWidth, boxHeight;
     private final boolean search;
+    private boolean invalid;
 
     OreTextField(Font font, int left, int top, int width, int height, Component caption, boolean search) {
-        super(font, left + (search ? 18 : 4), top + (height - 8) / 2,
-                width - (search ? 38 : 8), 9, caption);
+        super(font, left + (search ? 18 : 6), top + (height - font.lineHeight) / 2 + 1,
+                width - (search ? 38 : 12), font.lineHeight, caption);
         this.font = font;
         this.left = left;
         this.top = top;
@@ -22,6 +23,10 @@ final class OreTextField extends EditBox {
         this.search = search;
         setBordered(false);
         setTextColor(OreUiPaint.TEXT);
+    }
+
+    void setInvalid(boolean invalid) {
+        this.invalid = invalid;
     }
 
     @Override public boolean isMouseOver(double x, double y) {
@@ -36,14 +41,7 @@ final class OreTextField extends EditBox {
     }
 
     @Override public void renderWidget(GuiGraphics graphics, int mx, int my, float partialTick) {
-        int right = left + boxWidth;
-        int bottom = top + boxHeight;
-        graphics.fill(left, top, right, bottom, OreUiPaint.BORDER);
-        graphics.fill(left + 1, top + 2, right - 1, bottom - 1, OreUiPaint.SHADOW);
-        graphics.fill(left, bottom - 1, right, bottom, OreUiPaint.HIGHLIGHT);
-        if (isFocused() || isMouseOver(mx, my)) {
-            graphics.renderOutline(left, top, boxWidth, boxHeight, isFocused() ? OreUiPaint.TEXT : OreUiPaint.MUTED);
-        }
+        OreUiPaint.field(graphics, left, top, boxWidth, boxHeight, isMouseOver(mx, my), isFocused(), invalid);
         if (search) {
             int iconX = left + 5;
             int iconY = getY();
