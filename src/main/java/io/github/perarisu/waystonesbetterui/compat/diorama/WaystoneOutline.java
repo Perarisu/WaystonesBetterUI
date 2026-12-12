@@ -54,13 +54,13 @@ public final class WaystoneOutline {
         int x = left - PADDING;
         int y = top - PADDING;
         RenderSystem.enableBlend();
-        graphics.blit(texture.get(), x, y, 0, 0, extent, extent, extent * 2, extent);
         graphics.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1f);
         try {
             graphics.blit(texture.get(), x, y, extent, 0, extent, extent, extent * 2, extent);
         } finally {
             graphics.setColor(1f, 1f, 1f, 1f);
         }
+        graphics.blit(texture.get(), x, y, 0, 0, extent, extent, extent * 2, extent);
     }
 
     private static Optional<ResourceLocation> load(Shape shape) {
@@ -82,30 +82,18 @@ public final class WaystoneOutline {
                     }
                 }
             }
-            // Cut out only the interior. The colored layer covers the first solid pixel and two outside.
-            boolean hasInterior = false;
+            // Leave two pixels outside and one beneath the edge, keeping translucent interiors clear.
             for (int y = PADDING; y < extent - PADDING; y++) {
                 for (int x = PADDING; x < extent - PADDING; x++) {
                     if (interior(atlas, x, y)) {
                         atlas.setPixelRGBA(extent + x, y, 0);
-                        hasInterior = true;
                     }
                 }
             }
-            // A thin custom glyph can consist entirely of edge pixels. Tint its strokes instead of erasing them.
-            if (!hasInterior) softenInnerEdge(atlas, extent);
             return Optional.of(client.getTextureManager().register("waystones_better_ui/outline", new DynamicTexture(atlas)));
         } catch (IOException exception) {
             LogUtils.getLogger().warn("Cannot load waystone outline for {}", shape.icon(), exception);
             return Optional.empty();
-        }
-    }
-
-    private static void softenInnerEdge(NativeImage atlas, int extent) {
-        for (int y = PADDING; y < extent - PADDING; y++) {
-            for (int x = PADDING; x < extent - PADDING; x++) {
-                if ((atlas.getPixelRGBA(x, y) >>> 24) >= MIN_ALPHA) atlas.setPixelRGBA(extent + x, y, 0x40FFFFFF);
-            }
         }
     }
 
