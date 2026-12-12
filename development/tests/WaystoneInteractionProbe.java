@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
@@ -26,6 +27,7 @@ public final class WaystoneInteractionProbe {
     static final String MC = "net.minecraft.";
     static final String WS = "net.blay09.mods.waystones.";
     static final Path OUTPUT = Path.of("evidence");
+    static final boolean TEST_MAP = Files.exists(Path.of("test-map-and-rest"));
     static Object client, server, player, serverPlayer;
     static ClassLoader gameLoader;
 
@@ -57,7 +59,7 @@ public final class WaystoneInteractionProbe {
             require(serverPlayer != null, "matching integrated server player");
             testModList();
             if (!Files.exists(Path.of("baseline-only"))) testWaystones();
-            if (Files.exists(Path.of("test-map-and-rest"))) {
+            if (TEST_MAP) {
                 testMapTravel();
                 testRest();
             }
@@ -133,6 +135,26 @@ public final class WaystoneInteractionProbe {
         invoke(type(WS + "core.WaystoneSyncManager"), "sendActivatedWaystones", serverPlayer);
     }
 
+    private static void awaitMaterialIcons(Map<UUID, String> textures) throws Exception {
+        Class<?> icons = type("io.github.perarisu.waystonesbetterui.client.WaystoneIcons");
+        Class<?> travel = type("io.github.perarisu.waystonesbetterui.client.map.MapTravelClient");
+        await("six activated waystones and their material textures", client, () -> {
+            List<?> catalog = (List<?>) invoke(icons, "catalog");
+            var found = new java.util.HashSet<UUID>();
+            for (Object stone : (List<?>) invoke(travel, "targets")) {
+                UUID id = (UUID) invoke(stone, "getWaystoneUid");
+                String expected = textures.get(id);
+                if (expected == null) continue;
+                Object icon = invoke(icons, "resolve", stone);
+                if (!expected.equals(icon.toString())) return false;
+                require(catalog.contains(icon), "icon picker contains " + icon);
+                found.add(id);
+            }
+            return found.equals(textures.keySet());
+        });
+        record("built_in_waystone_icons", "all six placed materials resolve to their own textures in the icon picker");
+    }
+
     private static void command(String command) throws Exception {
         invoke(invoke(server, "m_129892_"), "m_230957_", invoke(server, "m_129893_"), command);
     }
@@ -195,7 +217,7 @@ public final class WaystoneInteractionProbe {
             testAllTabHover(initial);
             testFavorites(initial, before, destination);
         }
-        Object screen = label.equals("waystone") && Files.exists(Path.of("test-map-and-rest"))
+        Object screen = label.equals("waystone") && TEST_MAP
                 ? testListEditor(initial, from, source) : initial;
         Object box = on(client, () -> field(screen, "search"));
         on(client, () -> {
@@ -748,7 +770,16 @@ public final class WaystoneInteractionProbe {
         return savedIcon;
     }
 
-    private static void checkMapFrame(Object map, UUID target, String name) throws Exception {
+    private static void checkMapFrame(Object map, String name, Map<UUID, String> textures) throws Exception {
+        await("rendered textures for " + name, client, () -> {
+            for (var entry : textures.entrySet()) {
+                Object pin = targetPin(map, entry.getKey());
+                if (pin == null) return false;
+                Object icon = invoke(type(PINS), "texture", invoke(pin, "waypoint"));
+                if (!entry.getValue().equals(String.valueOf(icon))) return false;
+            }
+            return true;
+        });
         screenshot(name);
         Object settings = on(client, () -> invoke(type("dev.diorama.Settings"), "get"));
         Field radar = settings.getClass().getField("radarOnMap");
@@ -763,7 +794,9 @@ public final class WaystoneInteractionProbe {
             on(client, () -> {
                 checkEqual(view, mapView(map), "same view for pixel comparison");
                 require(((List<?>) field(map, "blips")).isEmpty(), "clear foreground entity layer for sampling");
-                MapPinChecks.verifyRenderedIcon(targetPin(map, target), name, enabled);
+                var pins = new ArrayList<>();
+                for (UUID id : textures.keySet()) pins.add(targetPin(map, id));
+                MapPinChecks.verifyRenderedIcons(pins, name, enabled);
                 return null;
             });
         } finally {
@@ -772,25 +805,43 @@ public final class WaystoneInteractionProbe {
     }
 
     private static void testMapTravel() throws Exception {
-        UUID target = on(server, () -> {
+        Map<UUID, String> textures = on(server, () -> {
             command("gamemode survival @a");
             command("gamerule doMobSpawning false");
             command("gamerule naturalRegeneration false");
             command("difficulty normal");
-            moveByStone(0);
-            Object tile = invoke(invoke(server, "m_129783_"), "m_7702_", pos(26));
-            return (UUID) invoke(invoke(tile, "getWaystone"), "getWaystoneUid");
+            // Keep the player arrow below the whole stroke even at 2x GUI scale, within reach of the origin.
+            invoke(serverPlayer, "m_8999_", invoke(server, "m_129783_"), 0.5, 64.0, 12.4, 180f, 12f);
+            // Add the other materials after the list tests so their route fixtures stay small.
+            command("forceload add -40 4 -6 12");
+            command("fill -40 64 4 -6 75 12 minecraft:air");
+            command("fill -40 63 4 -6 63 12 minecraft:smooth_stone");
+            stone(-36, "sandyWaystone", "Dunes", true);
+            stone(-24, "deepslateWaystone", "Depths", true);
+            stone(-12, "endStoneWaystone", "End", true);
+            invoke(type(WS + "core.WaystoneSyncManager"), "sendActivatedWaystones", serverPlayer);
+            var materials = Map.of(-36, "sandy_waystone", -24, "deepslate_waystone", -12, "end_stone_waystone",
+                    0, "waystone", 12, "mossy_waystone", 26, "blackstone_waystone");
+            var expected = new java.util.LinkedHashMap<UUID, String>();
+            for (var entry : materials.entrySet()) {
+                UUID id = (UUID) invoke(serverStone(entry.getKey()), "getWaystoneUid");
+                expected.put(id, "waystones_better_ui:textures/waypoint_icons/" + entry.getValue() + ".png");
+            }
+            checkEqual(materials.size(), expected.size(), "distinct waystone IDs");
+            return expected;
         });
-        await("client stands at the origin", client, () -> Math.abs((double) invoke(player, "m_20185_") - 0.5) < 1);
-        await("known minimap pin before first fullscreen map",client,() -> {
-            var textures=(java.util.Map<?,?>)field(type(PINS),"TEXTURES");
-            for (Object p:textures.keySet()) if (target.equals(field(p,"id"))) return true;
+        UUID target = on(server, () -> (UUID) invoke(serverStone(26), "getWaystoneUid"));
+        await("client stands at the origin", client, () -> Math.abs((double) invoke(player, "m_20185_") - 0.5) < 1
+                && Math.abs((double) invoke(player, "m_20189_") - 12.4) < 0.1);
+        awaitMaterialIcons(textures);
+        await("known minimap pin before first fullscreen map", client, () -> {
+            var minimap = (Map<?, ?>) field(type(PINS), "TEXTURES");
+            for (Object point : minimap.keySet()) if (target.equals(field(point, "id"))) return true;
             return false;
         });
         screenshot("hud-before-map"); record("minimap_before_map",target);
         Object map = openMap();
-        await("initial native pin layout", client, () -> targetPin(map, target) != null);
-        checkMapFrame(map, target, "map-pins");
+        checkMapFrame(map, "map-pins", textures);
         Object color = on(client, () -> {
             Object pin = targetPin(map, target);
             Object point = invoke(pin, "waypoint");
@@ -799,7 +850,7 @@ public final class WaystoneInteractionProbe {
             return field(point, "color");
         });
         String savedIcon = testMapEditor(map, target);
-        checkMapFrame(map, target, "map-customized");
+        checkMapFrame(map, "map-customized", Map.of(target, savedIcon));
         MapView beforeDrag = on(client, () -> mapView(map));
         pointAtPin(map, target, true);
         await("drag panned without opening travel", client, () -> activeScreen() == map && !mapView(map).equals(beforeDrag));

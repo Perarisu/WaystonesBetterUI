@@ -46,8 +46,19 @@ final class MapPinChecks {
         checks.verifyHitArea(pin, knownPoints);
     }
 
-    static void verifyRenderedIcon(Object pin, String screenshot, boolean radar) throws Exception {
-        new MapPinChecks(pin).verifyOutline(pin, screenshot, radar);
+    static void verifyRenderedIcons(List<?> pins, String screenshot, boolean radar) throws Exception {
+        BufferedImage normal = ImageIO.read(Path.of("evidence", screenshot + ".png").toFile());
+        BufferedImage frame = radar ? ImageIO.read(Path.of("evidence", screenshot + "-no-radar.png").toFile()) : normal;
+        for (Object pin : pins) {
+            MapPinChecks checks = new MapPinChecks(pin);
+            String key = screenshot;
+            if (pins.size() > 1) {
+                String icon = checks.bridge.getMethod("texture", checks.point.getClass()).invoke(null, checks.point).toString();
+                key += "_" + icon.substring(icon.lastIndexOf('/') + 1, icon.lastIndexOf('.'));
+            }
+            checks.verifyOutline(pin, key, normal, frame);
+        }
+        if (pins.size() > 1) record(screenshot + "_pixels", pins.size() + " material icons verified on one frame");
     }
 
     private void verifyVisibility() throws Exception {
@@ -156,15 +167,13 @@ final class MapPinChecks {
         record("map_outline_colors", colors);
     }
 
-    private void verifyOutline(Object pin, String screenshot, boolean radar) throws Exception {
+    private void verifyOutline(Object pin, String key, BufferedImage normal, BufferedImage frame) throws Exception {
         float scale = (float) pin.getClass().getMethod("scale").invoke(pin);
         int side = Math.round(24 * scale);
         int extent = side + 4;
         int left = Math.round((float) pin.getClass().getMethod("x").invoke(pin) - extent / 2f);
         int top = Math.round((float) pin.getClass().getMethod("headY").invoke(pin) - extent / 2f);
         int color = point.getClass().getField("color").getInt(point);
-        BufferedImage normal = ImageIO.read(Path.of("evidence", screenshot + ".png").toFile());
-        BufferedImage frame = radar ? ImageIO.read(Path.of("evidence", screenshot + "-no-radar.png").toFile()) : normal;
         ClassLoader game = bridge.getClassLoader();
         Class<?> resource = game.loadClass("net.minecraft.resources.ResourceLocation");
         Object icon = bridge.getMethod("texture", point.getClass()).invoke(null, point);
@@ -228,9 +237,9 @@ final class MapPinChecks {
         }
         require(inner > 0 && outer > 0 && opaqueEdges > 0,
                 "expected intact opaque artwork over the inner mask and a visible outer stroke");
-        record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", artwork=" + opaque
+        record(key + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", artwork=" + opaque
                 + ", opaque edges=" + opaqueEdges + ", blended=" + blended + ", verified " + verified * gui * gui
-                + " framebuffer pixels, radar=" + radar + ", changed under foreground=" + covered);
+                + " framebuffer pixels, radar=" + (frame != normal) + ", changed under foreground=" + covered);
     }
 
     private static int toArgb(int nativeAbgr) {
