@@ -195,49 +195,55 @@ final class MapPinChecks {
         }
         require(source != null, "failed to decode source icon " + icon);
         Method readPixel = pixels.getClass().getMethod("m_84985_", int.class, int.class);
-        boolean thin = !hasInterior(source, side);
-        int inner = 0, outer = 0, core = 0, covered = 0;
+        int inner = 0, outer = 0;
+        int opaque = 0, opaqueEdges = 0, blended = 0;
+        int verified = 0, covered = 0;
         for (int row = 0; row < extent; row++) {
             for (int column = 0; column < extent; column++) {
                 int x = column - 2, y = row - 2;
                 int original = sample(source, side, x, y);
+                int alpha = original >>> 24;
+                int artwork = toArgb((int) readPixel.invoke(pixels, column, row));
+                require(artwork == original || (alpha == 0 && (artwork >>> 24) == 0),
+                        "atlas artwork differs from source at " + column + "," + row);
                 int expected = expandedEdge(source, side, x, y) ? 255 : 0;
-                if (thin && (original >>> 24) >= 26) expected = 64;
                 int actual = (int) readPixel.invoke(pixels, extent + column, row) >>> 24;
                 require(actual == expected, "mask alpha at " + column + "," + row + " expected " + expected + ", got " + actual);
                 if (expected != 0) {
-                    if ((original >>> 24) >= 26) inner++;
+                    if (alpha >= 26) inner++;
                     else outer++;
                 }
-                if (expected < 255) {
-                    if ((original >>> 24) != 255) continue;
-                    core++;
+                // Without an underlay, a translucent texel also contains unknown terrain in the screenshot.
+                if (expected == 0 && alpha < 255) continue;
+                boolean translucent = alpha > 0 && alpha < 255;
+                if (alpha == 255) {
+                    opaque++;
+                    if (expected == 255) opaqueEdges++;
                 }
-                int rgb = expected == 255 ? color : original;
-                if (expected == 64) rgb = tinted(original, color);
-                covered += checkFrame(frame, normal, (left + column) * gui, (top + row) * gui, gui, rgb, expected == 64);
+                if (translucent) blended++;
+                int rgb = artworkOverOutline(original, color);
+                covered += checkFrame(frame, normal, (left + column) * gui, (top + row) * gui, gui, rgb, translucent);
+                verified++;
             }
         }
-        require(inner > 0 && outer > 0 && core > 0, "expected both sides of the outline and visible original artwork");
-        int verified = thin ? outer + core : inner + outer + core;
-        record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", artwork=" + core
-                + ", thin=" + thin + ", verified " + verified * gui * gui + " framebuffer pixels, radar=" + radar
-                + ", changed under foreground=" + covered);
+        require(inner > 0 && outer > 0 && opaqueEdges > 0,
+                "expected intact opaque artwork over the inner mask and a visible outer stroke");
+        record(screenshot + "_pixels", icon + ", " + side + "px icon, inner=" + inner + ", outer=" + outer + ", artwork=" + opaque
+                + ", opaque edges=" + opaqueEdges + ", blended=" + blended + ", verified " + verified * gui * gui
+                + " framebuffer pixels, radar=" + radar + ", changed under foreground=" + covered);
     }
 
-    private static boolean hasInterior(BufferedImage source, int side) {
-        for (int y = 0; y < side; y++) {
-            for (int x = 0; x < side; x++) {
-                if (occupied(source, side, x, y) && !expandedEdge(source, side, x, y)) return true;
-            }
-        }
-        return false;
+    private static int toArgb(int nativeAbgr) {
+        return (nativeAbgr & 0xFF00FF00) | ((nativeAbgr & 255) << 16) | ((nativeAbgr >>> 16) & 255);
     }
 
-    private static int tinted(int original, int color) {
+    private static int artworkOverOutline(int original, int color) {
+        int alpha = original >>> 24;
         int result = 0xFF000000;
         for (int shift = 0; shift < 24; shift += 8) {
-            int channel = ((original >> shift & 255) * 191 + (color >> shift & 255) * 64 + 127) / 255;
+            int foreground = original >>> shift & 255;
+            int background = color >>> shift & 255;
+            int channel = (foreground * alpha + background * (255 - alpha) + 127) / 255;
             result |= channel << shift;
         }
         return result;
