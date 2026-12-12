@@ -114,7 +114,56 @@ public final class WaystoneInteractionProbe {
         if (Files.exists(Path.of("test-inventory-return"))) {
             testInventoryReturn();
             testRestrictedRename();
+            testPagedBrowser();
         }
+    }
+
+    private static void testPagedBrowser() throws Exception {
+        String longName = "云海群岛 · 北方高塔与远古遗迹之间的旅人驿站";
+        String origin = on(server, () -> {
+            for (int position : new int[]{4, 8, 16, 20, 30, 34}) {
+                stone(position, "waystone", "Camp " + position, true);
+            }
+            stone(38, "waystone", longName, true);
+            invoke(type(WS + "core.WaystoneSyncManager"), "sendActivatedWaystones", serverPlayer);
+            return serverName(26);
+        });
+        Object browser = openBrowser(26, origin, "paged");
+        on(client, () -> {
+            checkEqual(10, ((List<?>) field(browser, "filtered")).size(), "ten real destinations");
+            int rows = (int) field(browser, "rows");
+            for (int page = 0; page < 4 && (int) field(browser, "offset") > 0; page++) {
+                click(browser, field(browser, "previous"));
+            }
+            checkEqual(0, field(browser, "offset"), "first page");
+            click(browser, field(browser, "next"));
+            int offset = (int) field(browser, "offset");
+            checkEqual(Math.min(rows, 10 - rows), offset, "page button advances visible rows");
+            List<String> visible = visibleDestinations(browser);
+            Object dimension = field(browser, "dimension");
+            click(browser, field(browser, "favoritesTab"));
+            require(visibleDestinations(browser).isEmpty(), "empty favorites on separate page");
+            click(browser, field(browser, "allTab"));
+            checkEqual(offset, field(browser, "offset"), "restore page scroll");
+            checkEqual(dimension, field(browser, "dimension"), "restore dimension");
+            checkEqual(visible, visibleDestinations(browser), "restore page contents");
+            record("paged_browser", "10 destinations, restored dimension, visible labels and offset " + offset);
+            return null;
+        });
+        screenshot("waystone-page");
+        Object destination = on(client, () -> {
+            enterText(browser, field(browser, "search"), "云海");
+            checkEqual(List.of(longName), visibleDestinations(browser), "search for long name");
+            return button(browser, longName);
+        });
+        screenshot("waystone-tooltip", destination);
+        on(client, () -> {
+            checkEqual(destination, field(field(browser, "tips"), "previous"), "tooltip anchored to clipped destination");
+            record("long_name", "full name retained for search and tooltip: " + longName);
+            invoke(browser, "m_7933_", 256, 0, 0);
+            require(activeScreen() == null, "close long list");
+            return null;
+        });
     }
 
     private static void setupStones() throws Exception {
@@ -1132,7 +1181,7 @@ public final class WaystoneInteractionProbe {
             }
             return null;
         });
-        Thread.sleep(450);
+        Thread.sleep(name.equals("waystone-tooltip") ? 850 : 450);
         on(client, () -> {
             Object target = invoke(client, "m_91385_");
             try (AutoCloseable image = (AutoCloseable) invoke(type(MC + "client.Screenshot"), "m_92279_", target)) {
