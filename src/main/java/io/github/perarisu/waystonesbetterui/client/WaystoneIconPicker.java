@@ -188,18 +188,18 @@ final class WaystoneIconPicker extends WaystonePanel {
     @Override void renderContents(GuiGraphics graphics, int mx, int my) {
         ResourceLocation id = preview();
         displayed = id;
-        WaystoneIcons.draw(graphics, id, x + 12, y + 30, 32);
+        drawPreview(graphics, id, x + 12, y + 28);
         Component title = Component.literal(WaystoneIconIndex.titleOf(id));
         Component path = Component.literal(id.toString());
-        OreUiPaint.text(graphics, font, title, x + 52, y + 34, w - 64, OreUiPaint.TEXT, 1);
-        OreUiPaint.text(graphics, font, path, x + 52, y + 48, w - 64, OreUiPaint.MUTED, 1);
+        OreUiPaint.text(graphics, font, title, x + 56, y + 34, w - 68, OreUiPaint.TEXT, 1);
+        OreUiPaint.text(graphics, font, path, x + 56, y + 48, w - 68, OreUiPaint.MUTED, 1);
         if (matches.isEmpty()) {
             OreUiPaint.centered(graphics, font, label("no_icons"), x + 12, (y + GRID_Y + gridBottom()) / 2 - 4, w - 24, OreUiPaint.MUTED, 1);
         }
         OreScroll track = track();
         OreUiPaint.scrollbar(graphics, track, scrollbarDrag != null || track.contains(mx, my));
-        if (mx >= x + 12 && mx < x + w - 12 && my >= y + 30 && my < y + 62
-                && (font.width(path) > w - 64 || font.width(title) > w - 64)) {
+        if (mx >= x + 12 && mx < x + w - 12 && my >= y + 28 && my < y + 28 + PREVIEW_SIZE
+                && (font.width(path) > w - 68 || font.width(title) > w - 68)) {
             tips.offer(title.copy().append("\n").append(path));
         }
     }

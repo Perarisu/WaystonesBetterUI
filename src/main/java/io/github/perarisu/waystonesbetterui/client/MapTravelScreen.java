@@ -119,7 +119,7 @@ public final class MapTravelScreen extends WaystonePanel {
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY) {
         var icon = destination == null ? WaystoneIcons.NORMAL : WaystoneIcons.resolve(destination);
-        WaystoneIcons.draw(graphics, icon, x + 12, y + 36, 32);
+        drawPreview(graphics, icon, x + 12, y + 34);
         Component name = destinationName.copy().withStyle(net.minecraft.ChatFormatting.BOLD);
         boolean hasLocation = !location.getString().isEmpty();
         OreUiPaint.text(graphics, font, name, x + 56, y + (hasLocation ? 40 : 48), w - 68, OreUiPaint.TEXT, 1);
@@ -135,7 +135,7 @@ public final class MapTravelScreen extends WaystonePanel {
             graphics.drawString(font, line, x + 12, lineY, statusColor, false);
             lineY += 12;
         }
-        if (mouseX >= x + 12 && mouseX < x + w - 12 && mouseY >= y + 36 && mouseY < bottom) {
+        if (mouseX >= x + 12 && mouseX < x + w - 12 && mouseY >= y + 34 && mouseY < bottom) {
             Component full = mouseY >= statusTop ? status : mouseY < y + 54 || !hasLocation ? name : location;
             int availableWidth = full == status ? w - 24 : w - 68;
             if (font.width(full) > availableWidth) tips.offer(full);

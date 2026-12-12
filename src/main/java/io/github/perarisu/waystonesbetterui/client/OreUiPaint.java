@@ -25,6 +25,7 @@ final class OreUiPaint {
    static final int WARNING = 0xFFF49B9B;
    static final int GOLD = 0xFFFFE175;
    static final int INSET_BLUE = 0xFF35475F;
+   private static final int SLOT_BLUE = 0xFF29394E;
    static final int DIM = 0xFF8C8D90;
    static final int HEADER = 24;
    static final int FOOTER = 36;
@@ -98,14 +99,24 @@ final class OreUiPaint {
       int face = !enabled ? BODY : pressed ? tone.down : hover ? tone.hover : tone.face;
       int light = enabled ? glint(face) : SURFACE;
       int dark = enabled ? tone.edge : SHADOW;
+      bevel(graphics, left, top, width, height, face, pressed ? dark : light, pressed ? light : dark);
+   }
+
+   static void iconSlot(GuiGraphics graphics, int left, int top, int size, boolean blue) {
+      int face = blue ? SLOT_BLUE : BODY;
+      bevel(graphics, left, top, size, size, face, blue ? INK : SHADOW, glint(face));
+   }
+
+   private static void bevel(GuiGraphics graphics, int left, int top, int width, int height, int face,
+                             int upperLeft, int lowerRight) {
       int right = left + width;
       int bottom = top + height;
       graphics.fill(left, top, right, bottom, BORDER);
       graphics.fill(left + 1, top + 1, right - 1, bottom - 1, face);
-      graphics.fill(left + 1, top + 1, right - 2, top + 2, pressed ? dark : light);
-      graphics.fill(left + 1, top + 2, left + 2, bottom - 2, pressed ? dark : light);
-      graphics.fill(right - 2, top + 2, right - 1, bottom - 1, pressed ? light : dark);
-      graphics.fill(left + 2, bottom - 2, right - 2, bottom - 1, pressed ? light : dark);
+      graphics.fill(left + 1, top + 1, right - 2, top + 2, upperLeft);
+      graphics.fill(left + 1, top + 2, left + 2, bottom - 2, upperLeft);
+      graphics.fill(right - 2, top + 2, right - 1, bottom - 1, lowerRight);
+      graphics.fill(left + 2, bottom - 2, right - 2, bottom - 1, lowerRight);
    }
 
    static void tab(GuiGraphics graphics, int left, int top, int width, int height, boolean selected, boolean hover, boolean pressed) {

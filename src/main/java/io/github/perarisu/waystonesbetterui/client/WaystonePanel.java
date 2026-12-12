@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 abstract class WaystonePanel extends Screen {
+    static final int PREVIEW_SIZE = 36;
     private final OreButton.Press press = new OreButton.Press(this);
     int x, y, w, h, actionsY;
     private float contentScale = 1;
@@ -50,20 +51,30 @@ abstract class WaystonePanel extends Screen {
                 x + dx, y + actionsY, buttonWidth, OreUiPaint.CONTROL, caption, press));
     }
 
+    static void drawPreview(GuiGraphics graphics, ResourceLocation texture, int left, int top) {
+        OreUiPaint.iconSlot(graphics, left, top, PREVIEW_SIZE, false);
+        WaystoneIcons.draw(graphics, texture, left + 2, top + 2, 32);
+    }
+
     Button icon(int dx, int dy, int size, Component caption, Supplier<ResourceLocation> texture,
                 BooleanSupplier isSelected, Runnable press) {
+        boolean preview = size == PREVIEW_SIZE;
         return addRenderableWidget(new OreButton(this.press, OreButton.Kind.TILE, x + dx, y + dy, size, size, caption, press) {
             @Override public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                if (preview && active && !highlighted()) {
+                    drawPreview(graphics, texture.get(), getX(), getY());
+                    return;
+                }
                 selected = isSelected.getAsBoolean();
                 super.renderWidget(graphics, mouseX, mouseY, partialTick);
                 if (highlighted() && !down()) {
-                    Component hint = size >= 36 ? caption : caption.copy().append("\n").append(texture.get().toString());
+                    Component hint = preview ? caption : caption.copy().append("\n").append(texture.get().toString());
                     tips.offer(this, hint);
                 }
             }
 
             @Override void renderIcon(GuiGraphics graphics, int centerX, int centerY, int color) {
-                int side = size >= 36 ? 32 : 16;
+                int side = preview ? 32 : 16;
                 WaystoneIcons.draw(graphics, texture.get(), centerX - side / 2, centerY - side / 2, side);
                 if (selected) graphics.fill(centerX - 4, getY() + height - 4, centerX + 4, getY() + height - 3, OreUiPaint.INK);
             }

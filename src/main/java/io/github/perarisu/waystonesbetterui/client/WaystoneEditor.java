@@ -86,7 +86,7 @@ public final class WaystoneEditor extends WaystonePanel {
     @Override protected void init() {
         boolean ordinary = WaystoneTypes.WAYSTONE.equals(stone.getWaystoneType());
         panel(320, ordinary ? 160 : 136);
-        Button tile = icon(12, 36, 36, label("pick_icon"), this::preview, () -> false, () ->
+        Button tile = icon(12, 36, PREVIEW_SIZE, label("pick_icon"), this::preview, () -> false, () ->
                 ForgeHooksClient.pushGuiLayer(minecraft, new WaystoneIconPicker(stone, selected, id -> selected = id)));
         name = addRenderableWidget(new OreTextField(font, x + 56, y + 50, w - 68, OreUiPaint.CONTROL, nameLabel(), false));
         name.setMaxLength(255);

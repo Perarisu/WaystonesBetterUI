@@ -1017,6 +1017,11 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
       }
    }
 
+   private static void drawDestinationIcon(GuiGraphics graphics, IWaystone stone, int left, int top, boolean blue) {
+      OreUiPaint.iconSlot(graphics, left + 5, top + 4, 22, blue);
+      WaystoneIcons.draw(graphics, WaystoneIcons.resolve(stone), left + 8, top + 7, 16);
+   }
+
    private void renderEntryGesture(GuiGraphics g) {
       if (this.entryGesture.active()) {
          if (!this.entryGesture.dragging()) {
@@ -1044,7 +1049,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
                int y = Mth.clamp((int)this.entryGesture.y() - ROW_FACE / 2, this.listTop, this.listBottom - ROW_FACE);
                OreUiPaint.raised(g, x, y, this.destinationWidth, ROW_FACE,
                      inside ? OreUiPaint.Tone.PRIMARY : OreUiPaint.Tone.NEUTRAL, true, false, true);
-               WaystoneIcons.draw(g, WaystoneIcons.resolve(stone), x + 8, y + 7, 16);
+               drawDestinationIcon(g, stone, x, y, inside);
                OreUiPaint.text(g, this.font, waystoneName(stone), x + 32, y + 5, this.destinationWidth - 40, inside ? OreUiPaint.INK : OreUiPaint.TEXT, 1);
                OreUiPaint.text(g, this.font, label(inside ? "drop_to_move" : "drop_cancel"), x + 32, y + 17,
                      this.destinationWidth - 40, inside ? OreUiPaint.SECONDARY_INK : OreUiPaint.MUTED, 1);
@@ -1276,7 +1281,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
             OreUiPaint.raised(g, getX(), getY(), width, height, OreUiPaint.Tone.NEUTRAL, highlighted(), held && active, active);
          }
          int top = getY() + (current ? 1 : held && active ? 2 : 0);
-         WaystoneIcons.draw(g, WaystoneIcons.resolve(stone), getX() + 8, top + 7, 16);
+         drawDestinationIcon(g, stone, getX(), top, current);
          int feeWidth = Math.min(font.width(status), (width - 48) * 3 / 5);
          int feeX = getX() + width - 8 - feeWidth;
          int textWidth = width - 48 - feeWidth;
