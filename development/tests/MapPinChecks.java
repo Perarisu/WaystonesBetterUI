@@ -13,6 +13,8 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 
 final class MapPinChecks {
+    private static final int OUTER_PIXELS = 1;
+
     private final Object point;
     private final Constructor<?> viewport;
     private final Method layout;
@@ -108,8 +110,8 @@ final class MapPinChecks {
         }
         Class<?> art = pinType.getClassLoader().loadClass("dev.diorama.render.Pins");
         float head = (float) art.getMethod("headAbove", point.getClass(), int.class).invoke(null, point, size);
-        int extent = side + 4;
-        require(Math.abs(head * scale - extent / 2f) < 0.001, "label clearance includes the two outside pixels");
+        int extent = side + 2 * OUTER_PIXELS;
+        require(Math.abs(head * scale - extent / 2f) < 0.001, "label clearance includes the one-pixel outer stroke");
         int left = Math.round(x - extent / 2f);
         int top = Math.round(y - extent / 2f);
         Method under = overlay.getMethod("under", List.class, double.class, double.class);
@@ -170,7 +172,7 @@ final class MapPinChecks {
     private void verifyOutline(Object pin, String key, BufferedImage normal, BufferedImage frame) throws Exception {
         float scale = (float) pin.getClass().getMethod("scale").invoke(pin);
         int side = Math.round(24 * scale);
-        int extent = side + 4;
+        int extent = side + 2 * OUTER_PIXELS;
         int left = Math.round((float) pin.getClass().getMethod("x").invoke(pin) - extent / 2f);
         int top = Math.round((float) pin.getClass().getMethod("headY").invoke(pin) - extent / 2f);
         int color = point.getClass().getField("color").getInt(point);
@@ -195,7 +197,7 @@ final class MapPinChecks {
         Object pixels = dynamic.getMethod("m_117991_").invoke(texture);
         require(pixels != null, "missing native mask pixels");
         require((int) pixels.getClass().getMethod("m_84982_").invoke(pixels) == extent * 2
-                && (int) pixels.getClass().getMethod("m_85084_").invoke(pixels) == extent, "aligned icon and mask with two-pixel margins");
+                && (int) pixels.getClass().getMethod("m_85084_").invoke(pixels) == extent, "aligned icon and mask with one-pixel margins");
         Object resources = client.getClass().getMethod("m_91098_").invoke(client);
         Method open = game.loadClass("net.minecraft.server.packs.resources.ResourceProvider").getMethod("m_215595_", resource);
         BufferedImage source;
@@ -209,13 +211,13 @@ final class MapPinChecks {
         int verified = 0, covered = 0;
         for (int row = 0; row < extent; row++) {
             for (int column = 0; column < extent; column++) {
-                int x = column - 2, y = row - 2;
+                int x = column - OUTER_PIXELS, y = row - OUTER_PIXELS;
                 int original = sample(source, side, x, y);
                 int alpha = original >>> 24;
                 int artwork = toArgb((int) readPixel.invoke(pixels, column, row));
                 require(artwork == original || (alpha == 0 && (artwork >>> 24) == 0),
                         "atlas artwork differs from source at " + column + "," + row);
-                int expected = expandedEdge(source, side, x, y) ? 255 : 0;
+                int expected = edgePixel(source, side, x, y) ? 255 : 0;
                 int actual = (int) readPixel.invoke(pixels, extent + column, row) >>> 24;
                 require(actual == expected, "mask alpha at " + column + "," + row + " expected " + expected + ", got " + actual);
                 if (expected != 0) {
@@ -275,21 +277,12 @@ final class MapPinChecks {
         return covered;
     }
 
-    // Expand the previous one-pixel ring in all directions, independently of the production fill algorithm.
-    private static boolean expandedEdge(BufferedImage source, int side, int x, int y) {
-        for (int row = y - 1; row <= y + 1; row++) {
-            for (int col = x - 1; col <= x + 1; col++) {
-                if (edgePixel(source, side, col, row)) return true;
-            }
-        }
-        return false;
-    }
-
+    // Pixels on either side of the boundary have a neighbor with the opposite occupancy.
     private static boolean edgePixel(BufferedImage source, int side, int x, int y) {
-        if (occupied(source, side, x, y)) return false;
+        boolean center = occupied(source, side, x, y);
         for (int row = y - 1; row <= y + 1; row++) {
             for (int column = x - 1; column <= x + 1; column++) {
-                if (occupied(source, side, column, row)) return true;
+                if (occupied(source, side, column, row) != center) return true;
             }
         }
         return false;

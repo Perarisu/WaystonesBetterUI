@@ -5,7 +5,7 @@ import java.util.List;
 import javax.imageio.ImageIO;
 
 public class DrawWaystoneIcons {
-    static final Path PREVIEW = Path.of("development/gate-test/icon-art-033");
+    static final Path PREVIEW = Path.of("development/gate-test/icon-art-034");
     static final Path ASSETS = Path.of("src/main/resources/assets/waystones_better_ui/textures/waypoint_icons");
     static final int[] WIDTH = {0,4,6,10,8,6,6,6,6,6,6,8,8,10,10,0};
     static final String KEYS = "0123456789ABCDE";
@@ -129,7 +129,9 @@ public class DrawWaystoneIcons {
         boolean writeAssets = List.of(args).contains("--write-assets");
         Files.createDirectories(PREVIEW);
         BufferedImage sheet = new BufferedImage(6*16*12,16*12,BufferedImage.TYPE_INT_ARGB);
-        BufferedImage sample = new BufferedImage(6*20*7,20*7,BufferedImage.TYPE_INT_RGB);
+        int cellSide = 18;
+        int zoom = 7;
+        BufferedImage sample = new BufferedImage(STONES.size() * cellSide * zoom, cellSide * zoom, BufferedImage.TYPE_INT_RGB);
         var g=sample.createGraphics();
         BufferedImage smaller = new BufferedImage(6*16*8,16*8,BufferedImage.TYPE_INT_RGB);
         var small = smaller.createGraphics();
@@ -137,6 +139,7 @@ public class DrawWaystoneIcons {
         small.fillRect(0,0,smaller.getWidth(),smaller.getHeight());
         g.setColor(new java.awt.Color(0x898B05));
         g.fillRect(0,0,sample.getWidth(),sample.getHeight());
+        g.scale(zoom, zoom);
         for (int i = 0; i < STONES.size(); i++) {
             Stone stone = STONES.get(i);
             BufferedImage image = draw(stone);
@@ -151,11 +154,11 @@ public class DrawWaystoneIcons {
                     if (pixel==0) continue;
                     solid++;
                     if (pixel!=old.getRGB(x,y)) changed++;
-                    g.fillRect((i*20+x)*7,y*7,35,35);
+                    g.fillRect(i * cellSide + x, y, 3, 3);
                     for(int v=0;v<12;v++) for(int u=0;u<12;u++) sheet.setRGB((i*16+x)*12+u, y*12+v,pixel);
                 }
             }
-            g.drawImage(image, (i*20+2)*7,14,16*7,16*7,null);
+            g.drawImage(image, i * cellSide + 1, 1, null);
             for (int y=0;y<12;y++) for (int x=0;x<12;x++) {
                 int rgb = image.getRGB((2*x+1)*16/24,(2*y+1)*16/24);
                 if(rgb!=0) {

@@ -1,3 +1,7 @@
+## 0.3.4
+
+- Narrowed the outline on Diorama’s fullscreen map to two GUI pixels. One pixel shows outside the waystone and one sits beneath the artwork. Click targets and label spacing follow the slimmer outline.
+
 ## 0.3.3
 
 - Redrew all six 16×16 waystone icons with distinct carvings, shaded caps and stepped bases. All variants share a six-pixel shaft and the same silhouette.

@@ -20,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = "waystones_better_ui", value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class WaystoneOutline {
-    public static final int PADDING = 2;
+    public static final int PADDING = 1;
     private static final int MIN_ALPHA = 26;
     private record Shape(ResourceLocation icon, int side) {}
 
@@ -82,7 +82,7 @@ public final class WaystoneOutline {
                     }
                 }
             }
-            // Leave two pixels outside and one beneath the edge, keeping translucent interiors clear.
+            // Keep one pixel outside and one under the artwork, leaving translucent interiors clear.
             for (int y = PADDING; y < extent - PADDING; y++) {
                 for (int x = PADDING; x < extent - PADDING; x++) {
                     if (interior(atlas, x, y)) {

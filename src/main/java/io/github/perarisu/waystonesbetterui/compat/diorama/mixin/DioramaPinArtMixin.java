@@ -28,7 +28,7 @@ abstract class DioramaPinArtMixin {
             at = @At("HEAD"), cancellable = true)
     private static void waystonesBetterUi$radius(Waypoint point, int size, CallbackInfoReturnable<Float> result) {
         if (!waystonesBetterUi$largeStone(point, size)) return;
-        // Diorama multiplies these distances by scale. The outline stays two GUI pixels outside the sprite.
+        // Diorama scales these distances, but the outer stroke is fixed at one GUI pixel.
         float scale = Pins.scale(Settings.get().waypointMapSize);
         result.setReturnValue(DioramaWaystonePins.mapExtent(scale) / (2f * scale));
     }
