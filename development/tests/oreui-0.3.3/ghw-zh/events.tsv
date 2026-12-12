@@ -1,0 +1,80 @@
+gui_scale	6.0
+gui_size	400x240
+forge_search_short	Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.3.3)
+forge_search_chinese	传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.3.3)
+forge_search_full	Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.3.3)
+setup_0	Amber Camp c0a78147-53cd-4717-a23b-9ce082d4e773
+setup_12	Mountain Pass 6c946eaa-5b8d-43d2-bcd9-8cfaffb4bcfe
+setup_26	Pine Ridge cd626d99-4a45-46f3-a65d-a0360ffaebc0
+setup_42	Violet Dock c7dd50e6-32ca-49cb-ae6d-7a2e49205bd0
+setup_55	Coral Gate ae91a433-c767-4873-a29e-ec28807f532d
+waystone_use	SUCCESS
+waystone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+waystone_original_rows	[Amber Camp, Mountain Pass, Pine Ridge]
+all_tab_hover	scale 6.0, face #A8C6FF, above #1E1E1F, below #313233
+list_favorites	Pine Ridge starred, favorites only, all, unstar, empty favorites, all restored
+menu_navigation	more, up to forget, down to edit, enter
+renamed_use	SUCCESS
+renamed_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+list_edit	cancel forget, row menu, 20x20 label and field span, Chinese keyboard, backspace, insertText, server save and reopen: 琥珀营地
+waystone_filtered_rows	Pine -> Pine Ridge
+waystone_clicked	Pine Ridge
+waystone_server_arrival	26.5,65.5,7.5
+waystone_client_arrival	26.5,65.5,7.5
+sharestone_use	SUCCESS
+sharestone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE
+sharestone_original_rows	[Coral Gate, Violet Dock]
+sharestone_filtered_rows	Coral -> Coral Gate
+sharestone_clicked	Coral Gate
+sharestone_server_arrival	55.5,65.5,7.5
+sharestone_client_arrival	55.5,65.5,7.5
+setup_-36	Dunes e13a13f3-3626-43d5-9560-7b96c0fa13da
+setup_-24	Depths bbfa57a5-c4bb-4329-a559-a20b36f17a98
+setup_-12	End a296bac0-b12d-4f17-8225-d2d9ca83fa37
+built_in_waystone_icons	all six placed materials resolve to their own textures in the icon picker
+minimap_before_map	cd626d99-4a45-46f3-a65d-a0360ffaebc0
+fullscreen_key	key.diorama.open_map = key.keyboard.m
+map-pins_mossy_waystone_pixels	waystones_better_ui:textures/waypoint_icons/mossy_waystone.png, 16px icon, inner=50, outer=128, artwork=100, opaque edges=50, blended=0, verified 8208 framebuffer pixels, radar=true, changed under foreground=1101
+map-pins_waystone_pixels	waystones_better_ui:textures/waypoint_icons/waystone.png, 16px icon, inner=50, outer=128, artwork=100, opaque edges=50, blended=0, verified 8208 framebuffer pixels, radar=true, changed under foreground=330
+map-pins_end_stone_waystone_pixels	waystones_better_ui:textures/waypoint_icons/end_stone_waystone.png, 16px icon, inner=50, outer=128, artwork=100, opaque edges=50, blended=0, verified 8208 framebuffer pixels, radar=true, changed under foreground=9
+map-pins_deepslate_waystone_pixels	waystones_better_ui:textures/waypoint_icons/deepslate_waystone.png, 16px icon, inner=50, outer=128, artwork=100, opaque edges=50, blended=0, verified 8208 framebuffer pixels, radar=true, changed under foreground=528
+map-pins_sandy_waystone_pixels	waystones_better_ui:textures/waypoint_icons/sandy_waystone.png, 16px icon, inner=50, outer=128, artwork=100, opaque edges=50, blended=0, verified 8208 framebuffer pixels, radar=true, changed under foreground=516
+map-pins_blackstone_waystone_pixels	waystones_better_ui:textures/waypoint_icons/blackstone_waystone.png, 16px icon, inner=50, outer=128, artwork=100, opaque edges=50, blended=0, verified 8208 framebuffer pixels, radar=true, changed under foreground=1773
+map-pins_pixels	6 material icons verified on one frame
+diorama_minimapSize	64
+diorama_minimapPixelsPerBlock	2.0
+diorama_minimapCorner	TOP_LEFT
+diorama_minimapShape	SQUARE
+diorama_minimapLockNorth	true
+diorama_waypointsOnMap	true
+diorama_waypointMapSize	60
+diorama_waypointMinimapSize	60
+minimap_projection	Diorama layout: 64x64, square/round, pan, 2x to 1x zoom, 45 degree rotation, distant full map pin
+map_outline_colors	{c0a78147-53cd-4717-a23b-9ce082d4e773=FFFFA060, 6c946eaa-5b8d-43d2-bcd9-8cfaffb4bcfe=FFFF60BB, cd626d99-4a45-46f3-a65d-a0360ffaebc0=FF6DFF60, e13a13f3-3626-43d5-9560-7b96c0fa13da=FF7AFF60, bbfa57a5-c4bb-4329-a559-a20b36f17a98=FF8060FF, a296bac0-b12d-4f17-8225-d2d9ca83fa37=FF6360FF}
+map_hit_area	scale=0.6666667, side=16, extent=20, 4 outer corners hit, edges and label excluded
+map_overlap	center and four corners select the last drawn of two managed pins in both orders
+icon_resource_pack	camp_check -> probe:textures/waypoint_icons/camp_check.png
+small_gui	160x120 resize, 0.5 scale, clicked Reset and restored resource-pack icon, resized back
+icon_grid	582 item textures, 11 x 3 cells, wheel advanced one row
+icon_navigation	drag to last result, clear, zero matches, clear, reset to default, cancel retained editor draft
+icon_search	key_Y -> ghwcore:textures/gui/input_prompts/key_y.png
+map_editor	Chinese keyboard, backspace, insertText, cancel, save, reopen, profile and map camera verified. Server Pine Ridge, local 天空村庄
+map-customized_pixels	ghwcore:textures/gui/input_prompts/key_y.png, 16px icon, inner=53, outer=201, artwork=47, opaque edges=47, blended=6, verified 9144 framebuffer pixels, radar=true, changed under foreground=2124
+map_drag_release	cd626d99-4a45-46f3-a65d-a0360ffaebc0 at GUI 276.0,116.7392807006836
+map_pin_click	cd626d99-4a45-46f3-a65d-a0360ffaebc0 at GUI 276.0,116.7392807006836
+map_cancel_preserved_view	MapView[u=-11.5, v=-38.63945592526319, zoom=2.0, dimension=minecraft:overworld]
+map_pin_click	cd626d99-4a45-46f3-a65d-a0360ffaebc0 at GUI 276.0,116.7392807006836
+map_confirmation	确认传送 / 天空村庄 / 主世界 · 26, 65, 8 / ghwcore:textures/gui/input_prompts/key_y.png
+map_quote	琥珀营地 · 免费
+map_server_arrival	26.5,65.5,7.5
+map_client_arrival	26.5,65.5,7.5
+fullscreen_key	key.diorama.open_map = key.keyboard.m
+map_reopened_color	#FF6DFF60
+map_pin_click	cd626d99-4a45-46f3-a65d-a0360ffaebc0 at GUI 180.0,106.10987091064453
+map_cooldown	还需等待 120 秒
+rest_after_hit	Vitals[tick=789, health=9.0, x=0.5] -> Vitals[tick=929, health=10.0, x=0.5]
+rest_single_interval	Vitals[tick=929, health=10.0, x=0.5] -> Vitals[tick=969, health=11.0, x=0.5]
+rest_second_hit_resets_delay	Vitals[tick=970, health=8.0, x=0.5] -> Vitals[tick=1110, health=9.0, x=0.5]
+rest_stopped_outside	Vitals[tick=1110, health=9.0, x=37.5] -> Vitals[tick=1210, health=9.0, x=37.5]
+rest_two_stones_resume	Vitals[tick=1210, health=9.0, x=6.5] -> Vitals[tick=1251, health=10.0, x=6.5]
+rest_two_stones_same_rate	Vitals[tick=1251, health=10.0, x=6.5] -> Vitals[tick=1291, health=11.0, x=6.5]
