@@ -272,6 +272,11 @@ public final class WaystoneInteractionProbe {
             checkEqual(0xA8C6FF, face, "selected hover color");
             checkEqual(0x1E1E1F, above, "title bar edge above hovered tab");
             checkEqual(0x313233, below, "list background below hovered tab");
+            int middle = (int) (((int) invoke(tab, "m_252754_") + (int) invoke(tab, "m_5711_") / 2.0) * scale);
+            checkEqual(0x182B44, image.getRGB(middle, (int) ((y + height - 2.5) * scale)) & 0xFFFFFF,
+                    "selected tab has a short persistent underline");
+            checkEqual(0xA8C6FF, image.getRGB(x, (int) ((y + height - 2.5) * scale)) & 0xFFFFFF,
+                    "underline is not a full width border");
             return null;
         });
     }
@@ -279,7 +284,16 @@ public final class WaystoneInteractionProbe {
     private static void testFavorites(Object screen, List<String> original, String destination) throws Exception {
         on(client, () -> {
             require(((Collection<?>) field(screen, "favorites")).isEmpty(), "fresh profile favorites");
-            click(screen, labeled(screen, "favorite", original.indexOf(destination)));
+            Object star = labeled(screen, "favorite", original.indexOf(destination));
+            double scale = (float) invoke(screen, "contentScale");
+            double left = (int) invoke(star, "m_252754_");
+            double top = (int) invoke(star, "m_252907_");
+            require((boolean) invoke(screen, "m_6375_", (left + 4) * scale, (top + 4) * scale, 0), "press favorite");
+            require(((Collection<?>) field(screen, "favorites")).isEmpty(), "press alone does not favorite");
+            invoke(screen, "m_6348_", 1.0, 1.0, 0);
+            require(((Collection<?>) field(screen, "favorites")).isEmpty(), "release outside cancels favorite");
+            record("button_release", "press, release outside: no change; click inside: favorite");
+            click(screen, star);
             click(screen, field(screen, "favoritesTab"));
             checkEqual(List.of(destination), visibleDestinations(screen), "only the starred destination");
             return null;
@@ -342,9 +356,54 @@ public final class WaystoneInteractionProbe {
     }
 
     private static Object testListEditor(Object screen, int from, String origin) throws Exception {
-        on(client, () -> { rowMenu(screen, origin); return null; });
-        screenshot("waystone-menu");
-        on(client, () -> { click(screen, labeled(screen, "forget_action")); return null; });
+        Object edit = on(client, () -> {
+            int index = visibleDestinations(screen).indexOf(origin);
+            Object trigger = labeled(screen, "more", index);
+            click(screen, trigger);
+            invoke(screen, "m_7933_", 269, 0, 0);
+            checkEqual(labeled(screen, "forget_action"), invoke(screen, "m_7222_"), "End focuses last command");
+            invoke(screen, "m_7933_", 268, 0, 0);
+            checkEqual(labeled(screen, "edit"), invoke(screen, "m_7222_"), "Home focuses first command");
+            invoke(screen, "m_7933_", 256, 0, 0);
+            checkEqual(trigger, invoke(screen, "m_7222_"), "Escape restores more button focus");
+            invoke(screen, "m_7933_", 264, 0, 0);
+            checkEqual(labeled(screen, "edit"), invoke(screen, "m_7222_"), "Down opens commands");
+            double scale = (float) invoke(screen, "contentScale");
+            double left = ((int) field(screen, "mainX") + 2) * scale;
+            double top = ((int) field(screen, "listTop") + 42) * scale;
+            invoke(screen, "m_6375_", left, top, 0);
+            invoke(screen, "m_6348_", left, top, 0);
+            require(field(screen, "contextStone") == null && !(boolean) field(screen, "selectionSent"), "no click-through");
+            rowMenu(screen, origin);
+            List<String> order = visibleDestinations(screen);
+            boolean last = index == order.size() - 1;
+            click(screen, labeled(screen, last ? "move_up" : "move_down"));
+            checkEqual(index + (last ? -1 : 1), visibleDestinations(screen).indexOf(origin), "move selected destination");
+            click(screen, labeled(screen, last ? "move_down" : "move_up"));
+            checkEqual(order, visibleDestinations(screen), "move same destination back");
+            return labeled(screen, "edit");
+        });
+        screenshot("waystone-menu", edit);
+        var menu = ImageIO.read(OUTPUT.resolve("waystone-menu.png").toFile());
+        on(client, () -> {
+            double scale = (float) invoke(screen, "contentScale") * (double) invoke(invoke(client, "m_91268_"), "m_85449_");
+            int left = (int) field(screen, "menuX");
+            int top = (int) field(screen, "menuY");
+            int row = (int) invoke(edit, "m_93694_");
+            require(top >= (int) field(screen, "listTop"), "command menu avoids tabs and search");
+            require(top + (int) field(screen, "menuHeight") <= (int) field(screen, "footerY"), "command menu above footer");
+            int sampleX = (int) ((left + 6.5) * scale);
+            int[] expected = {0x1E1E1F, 0x6D6D6E, 0x242425, 0x242425, 0x6D6D6E, 0x313233};
+            int[] samples = {0, 1, 2, row - 1, row, row + 1};
+            for (int sample = 0; sample < samples.length; sample++) {
+                int sampleY = (int) ((top + samples[sample] + 0.5) * scale);
+                checkEqual(expected[sample], menu.getRGB(sampleX, sampleY) & 0xFFFFFF, "menu edge/hover/divider " + sample);
+            }
+            record("command_menu", "focus restore, no click-through, down/up reorder, 1px shared edges, dark hover, viewport bounds");
+            click(screen, labeled(screen, "forget_action"));
+            checkEqual(labeled(screen, "cancel"), invoke(screen, "m_7222_"), "safe dialog focus");
+            return null;
+        });
         screenshot("waystone-forget");
         Object editor = on(client, () -> {
             click(screen, labeled(screen, "cancel"));
@@ -360,9 +419,10 @@ public final class WaystoneInteractionProbe {
             changeName(current, origin, SHARED_NAME, false);
             Object tile = labeled(current, "pick_icon");
             Object input = field(current, "name");
-            require((int) invoke(tile, "m_5711_") == 20 && (int) invoke(tile, "m_93694_") == 20, "20 square");
-            checkEqual((int) invoke(tile, "m_252907_") + 20,
-                    (int) invoke(input, "m_252907_") + (int) invoke(input, "m_93694_"), "label and input span");
+            require((int) invoke(tile, "m_5711_") == 36 && (int) invoke(tile, "m_93694_") == 36, "36 square");
+            checkEqual(22, field(input, "boxHeight"), "full height name field");
+            checkEqual((int) invoke(tile, "m_252907_") + 36,
+                    (int) field(input, "top") + (int) field(input, "boxHeight"), "label and input span");
             return current;
         });
         screenshot("waystone-editor");
@@ -379,7 +439,7 @@ public final class WaystoneInteractionProbe {
             require(activeScreen() == reopened, "restore browser");
             return null;
         });
-        record("list_edit", "cancel forget, row menu, 20x20 label and field span, Chinese keyboard, backspace, insertText, server save and reopen: " + SHARED_NAME);
+        record("list_edit", "cancel forget, row menu, 36x36 tile aligned with label and 22-high input, Chinese keyboard, backspace, insertText, server save and reopen: " + SHARED_NAME);
         return reopened;
     }
 
@@ -655,6 +715,17 @@ public final class WaystoneInteractionProbe {
             int rows = (int) field(picker, "rows");
             require(matches.size() > 2 * columns * rows, "multiple pages of built-in item textures");
             checkEqual(columns * rows, cells.size(), "visible cells bounded to viewport");
+            invoke(picker, "m_7933_", 264, 0, 0);
+            checkEqual(cells.get(0), invoke(picker, "m_7222_"), "Down enters the icon grid");
+            invoke(picker, "m_7933_", 269, 0, 0);
+            checkEqual(cells.get(cells.size() - 1), invoke(picker, "m_7222_"), "End reveals last item");
+            invoke(picker, "m_7933_", 32, 0, 0);
+            checkEqual(matches.get(matches.size() - 1), field(picker, "selected"), "Space selects last icon");
+            invoke(picker, "m_7933_", 268, 0, 0);
+            checkEqual(0, field(picker, "offset"), "Home scrolls to first row");
+            invoke(picker, "m_7933_", 265, 0, 0);
+            checkEqual(field(picker, "search"), invoke(picker, "m_7222_"), "Up returns to search");
+            record("grid_keyboard", "search -> Down -> End -> Space selects last texture -> Home -> Up returns to search");
             double x = (int) invoke(cells.get(0), "m_252754_") + 4.0;
             double y = (int) invoke(cells.get(0), "m_252907_") + 4.0;
             require((boolean) invoke(picker, "m_6050_", x, y, -1.0), "wheel handled on grid");

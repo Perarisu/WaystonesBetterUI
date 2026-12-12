@@ -46,6 +46,7 @@ def main():
     parser.add_argument('--diorama', type=Path, help='Exercise the bound fullscreen-map key, travel, and rest in this Diorama build.')
     parser.add_argument('--baseline', action='store_true', help='only test the previous version’s Forge list registration')
     parser.add_argument('--inventory-return', action='store_true', help='test the NEAREST inventory button without a map mod')
+    parser.add_argument('--compact', action='store_true', help='exercise the 320 x 240 minimum GUI at scale 4')
     parser.add_argument('--language', choices=['en_us','zh_cn'], default='en_us')
     opts = parser.parse_args()
     if opts.baseline and opts.diorama:
@@ -109,6 +110,8 @@ def main():
     shutil.copyfile(gate / 'no-maps/gate-world/level.dat', local_world / 'level.dat')
     options = f'version:3465\nlang:{opts.language}\ntutorialStep:none\nonboardAccessibility:false\n'
     resolution, gui_scale = ((2400, 1440), 6) if opts.pack_mods else ((1100, 680), 2)
+    if opts.compact:
+        resolution, gui_scale = (1280, 960), 4
     options += f'pauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\nguiScale:{gui_scale}\nmaxFps:60\n'
     (game / 'options.txt').write_text(options, encoding='ascii')
     if opts.diorama:
@@ -167,6 +170,8 @@ def main():
     report['passed'] = (code == 0 and report['probe'] == 'passed' and report['integrated_server_started'] and started
                         and report['server_saved'] and not addon_errors and report['log_counts']['FATAL'] == 0
                         and events.get('gui_scale') == str(float(gui_scale)))
+    if opts.compact:
+        report['passed'] = report['passed'] and events.get('gui_size') == '320x240'
     if opts.inventory_return:
         report['passed'] = report['passed'] and all('inventory_' + side + '_' + action in events
                                                    for side in ('client', 'server') for action in ('cancel', 'confirm'))
