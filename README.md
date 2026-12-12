@@ -2,11 +2,13 @@
 
 面向 Minecraft **1.20.1 / Forge** 的独立 Waystones 附属模组，计划在 **CurseForge** 分发。首版面向单人世界与多人服务器，玩家和整合包作者可按需选配地图。
 
-**0.3.4 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
+**0.4.0 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
 
 ## 石碑界面
 
-列表、编辑、选图和传送确认采用基岩版 OreUI 风格，沿用深灰底色、浅蓝选中和金色收藏。控件通过底色变化提示悬停、键盘焦点和选中状态。按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
+列表、编辑、选图和传送确认使用灰蓝 OreUI 控件。浅蓝突出所选页签与主要操作，暗蓝标记所选维度和当前位置，金色星标表示收藏。按钮按下后可移出再松开以取消。按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
+
+「全部传送点」和「收藏」分别记住当前窗口内的维度与滚动位置。按 `Ctrl+F` 搜索。聚焦「⋮」后用上下方向键打开菜单，`Home` / `End` 跳到首末可用项，`Esc` 返回原行。选图时可从搜索框按 `↓` 进入网格，用方向键、`Page Up` / `Page Down` 或 `Home` / `End` 移动，空格选择图标。
 
 从列表「⋮ → 编辑」或 Diorama 大地图右键石碑打开编辑页。同维度、距离石碑中心 8 格以内且有编辑权限时可更改公共名称。其他情况下可设置个人别名，留空并保存即可恢复公共名称。点击名称左侧的图标，选好后点「选用」，再点「保存」。别名和图标按玩家、世界或服务器及石碑分别保存。
 
@@ -41,7 +43,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.4.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.4.0.jar
 ```
 
 ## CurseForge distribution

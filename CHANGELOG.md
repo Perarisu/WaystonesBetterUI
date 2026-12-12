@@ -1,3 +1,9 @@
+## 0.4.0
+
+- Rebuilt the waystone and sharestone browser, action menu, forget dialog, editor, icon picker and both travel dialogs with a shared gray-blue OreUI theme. Selected tabs, current locations, raised actions, icon buttons and text fields now have distinct shapes and states.
+- Release a button outside its bounds to cancel. The browser remembers each tab's dimension and scroll position. Returning from an action menu restores focus to its trigger.
+- Drag scrollbars without jumping, navigate the icon grid with the keyboard, and review long destinations and fares separately. Travel rules and map markers are unchanged.
+
 ## 0.3.4
 
 - Narrowed the outline on Diorama’s fullscreen map to two GUI pixels. One pixel shows outside the waystone and one sits beneath the artwork. Click targets and label spacing follow the slimmer outline.
