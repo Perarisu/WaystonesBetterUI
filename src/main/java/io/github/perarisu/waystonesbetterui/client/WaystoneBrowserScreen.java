@@ -91,7 +91,8 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    private int dialogWidth;
    private int dialogHeight;
    private int ticks;
-   private int dragTarget;
+   private OreScroll.Drag scrollbarDrag;
+   private boolean draggingDimensions;
    private float contentScale = 1.0F;
    private int lastExperience;
    private boolean lastCreative;
@@ -113,7 +114,6 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
    protected void init() {
       this.clearGestures();
-      this.dragTarget = 0;
       this.imageWidth = Mth.clamp(this.width - 16, 308, 416);
       int fixedHeight = LIST_TOP + 4 + FOOTER;
       this.rows = Mth.clamp((this.height - 8 - fixedHeight) / ROW_HEIGHT, 3, 6);
@@ -635,24 +635,16 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          return true;
       } else if (this.dialog == null && this.contextStone == null) {
          if (this.search.isFocused() && !this.search.isMouseOver(x, y)) this.setFocused(null);
-         if (button == 0 && y >= (double)this.bodyTop && y < (double)this.sidebarBottom) {
-            if (this.dimensions.size() > this.dimensionRows && x >= this.mainX - 16 && x < this.mainX - 10) {
-               this.dragTarget = 1;
-            } else if (this.filtered.size() > this.rows
-               && x >= (double)(this.mainX + this.mainWidth - 6)
-               && x < (double)(this.mainX + this.mainWidth)
-               && y >= (double)this.listTop
-               && y < (double)this.listBottom) {
-               this.dragTarget = 2;
-            }
-
-            if (this.dragTarget != 0) {
+         if (button == 0) {
+            this.draggingDimensions = this.dimensionTrack().contains(x, y);
+            OreScroll track = this.draggingDimensions ? this.dimensionTrack() : this.destinationTrack();
+            if (track.contains(x, y)) {
+               this.scrollbarDrag = track.grab(y);
+               this.setFocused(null);
                this.dragScrollbar(y);
                return true;
             }
-         }
 
-         if (button == 0) {
             WaystoneBrowserScreen.CategoryButton category = this.dimensionAt(x, y);
             if (category != null && category.id != null) {
                this.dimensionGesture.begin(category.id, x, y, Util.getMillis());
@@ -720,7 +712,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
          return true;
       } else if (this.dialog != null || this.contextStone != null) {
          return true;
-      } else if (this.dragTarget != 0 && button == 0) {
+      } else if (this.scrollbarDrag != null && button == 0) {
          this.dragScrollbar(y);
          return true;
       } else {
@@ -784,8 +776,8 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
             }
          }
 
-         if (this.dragTarget != 0) {
-            this.dragTarget = 0;
+         if (this.scrollbarDrag != null && button == 0) {
+            this.scrollbarDrag = null;
             return true;
          } else {
             return super.mouseReleased(x, y, button);
@@ -855,6 +847,7 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
    }
 
    private void clearGestures() {
+      this.scrollbarDrag = null;
       this.entryGesture.clear();
       this.dimensionGesture.clear();
    }
@@ -923,25 +916,27 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
    public void onClose() {
       this.clearGestures();
-      this.dragTarget = 0;
       super.onClose();
    }
 
    public void removed() {
       this.clearGestures();
-      this.dragTarget = 0;
       super.removed();
+   }
+
+   private OreScroll dimensionTrack() {
+      return new OreScroll(mainX - 16, bodyTop, sidebarBottom, dimensions.size(), dimensionRows, dimensionOffset);
+   }
+
+   private OreScroll destinationTrack() {
+      return new OreScroll(mainX + mainWidth - OreScroll.WIDTH, listTop, listBottom, filtered.size(), rows, offset);
    }
 
    private void dragScrollbar(double y) {
       this.locateSource = false;
-      int total = this.dragTarget == 1 ? this.dimensions.size() : this.filtered.size();
-      int visible = this.dragTarget == 1 ? this.dimensionRows : this.rows;
-      int top = this.dragTarget == 1 ? this.bodyTop : this.listTop;
-      int bottom = this.dragTarget == 1 ? this.sidebarBottom : this.listBottom;
-      if (total <= visible) return;
-      int target = OreUiPaint.scrollOffset(y, top, bottom, total, visible);
-      if (this.dragTarget == 1) {
+      int target = this.scrollbarDrag.offset(y);
+      if (target == (this.draggingDimensions ? this.dimensionOffset : this.offset)) return;
+      if (this.draggingDimensions) {
          this.dimensionOffset = target;
       } else {
          this.offset = target;
@@ -1101,8 +1096,10 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
       int locationX = leftPos + 12;
       OreUiPaint.text(g, font, location, locationX, footerY + 12, rangeX - locationX - 8, OreUiPaint.MUTED, 1);
-      OreUiPaint.scrollbar(g, mainX - 16, bodyTop, sidebarBottom, dimensions.size(), dimensionRows, dimensionOffset);
-      OreUiPaint.scrollbar(g, mainX + mainWidth - 6, listTop, listBottom, filtered.size(), rows, offset);
+      OreScroll sidebar = dimensionTrack();
+      OreScroll destinations = destinationTrack();
+      OreUiPaint.scrollbar(g, sidebar, scrollbarDrag != null ? draggingDimensions : sidebar.contains(mouseX, mouseY));
+      OreUiPaint.scrollbar(g, destinations, scrollbarDrag != null ? !draggingDimensions : destinations.contains(mouseX, mouseY));
    }
 
    private void renderDialog(GuiGraphics g) {

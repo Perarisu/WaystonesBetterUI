@@ -76,22 +76,17 @@ final class OreUiPaint {
       }
    }
 
-   static void scrollbar(GuiGraphics g, int x, int top, int bottom, int total, int visible, int first) {
-      if (total <= visible) return;
-      int height = bottom - top;
-      int thumb = Math.max(14, height * visible / total);
-      int y = top + (height - thumb) * first / (total - visible);
-      g.fill(x + 1, top, x + 5, bottom, BORDER);
-      g.fill(x, y, x + 6, y + thumb, BORDER);
-      g.fill(x + 1, y + 1, x + 5, y + thumb - 1, MUTED);
-      g.fill(x + 1, y + 1, x + 5, y + 2, TEXT);
-   }
-
-   static int scrollOffset(double mouseY, int top, int bottom, int total, int visible) {
-      int track = bottom - top;
-      int thumb = Math.max(14, track * visible / total);
-      double position = (mouseY - top - thumb / 2.0) / Math.max(1, track - thumb);
-      return (int)Math.round(Math.max(0, Math.min(1, position)) * (total - visible));
+   static void scrollbar(GuiGraphics graphics, OreScroll track, boolean highlighted) {
+      if (!track.enabled()) return;
+      int left = track.left();
+      int right = left + OreScroll.WIDTH;
+      int top = track.thumbTop();
+      int bottom = top + track.thumbHeight();
+      graphics.fill(left + 2, track.top(), right - 2, track.bottom(), BORDER);
+      graphics.fill(left, top, right, bottom, BORDER);
+      graphics.fill(left + 1, top + 1, right - 1, bottom - 1, highlighted ? SELECTED : MUTED);
+      graphics.fill(left + 1, top + 1, right - 1, top + 2, highlighted ? BLUE : TEXT);
+      graphics.fill(left + 1, bottom - 2, right - 1, bottom - 1, highlighted ? SELECTED_EDGE : HIGHLIGHT);
    }
 
    static String fit(Font font, String text, int width, float scale) {

@@ -23,7 +23,7 @@ final class WaystoneIconPicker extends WaystonePanel {
     private EditBox search;
     private String query = "";
     private int offset, columns, rows;
-    private boolean dragging;
+    private OreScroll.Drag scrollbarDrag;
     private Button clear;
     private final List<Button> cells = new ArrayList<>();
     private WaystoneIconIndex index;
@@ -39,7 +39,7 @@ final class WaystoneIconPicker extends WaystonePanel {
     @Override protected void init() {
         panel(344, 224);
         cells.clear();
-        dragging = false;
+        scrollbarDrag = null;
         columns = Math.max(1, (w - 32) / STRIDE);
         rows = Math.max(1, (h - OreUiPaint.FOOTER - GRID_Y - 4) / STRIDE);
         search = new OreTextField(font, x + 12, y + 64, w - 24, 20, label("search_icons"), true);
@@ -75,6 +75,7 @@ final class WaystoneIconPicker extends WaystonePanel {
     }
 
     private void filter() {
+        scrollbarDrag = null;
         clear.visible = !query.isEmpty();
         index = WaystoneIcons.index();
         matches = index.search(query);
@@ -85,6 +86,10 @@ final class WaystoneIconPicker extends WaystonePanel {
     private int totalRows() { return (matches.size() + columns - 1) / columns; }
     private int maxOffset() { return Math.max(0, totalRows() - rows); }
     private int gridBottom() { return y + GRID_Y + rows * STRIDE - 4; }
+
+    private OreScroll track() {
+        return new OreScroll(x + w - 16, y + GRID_Y, gridBottom(), totalRows(), rows, offset);
+    }
 
     private ResourceLocation preview() {
         return selected != null && WaystoneIcons.contains(selected) ? selected : WaystoneIcons.material(stone);
@@ -115,11 +120,11 @@ final class WaystoneIconPicker extends WaystonePanel {
     }
 
     @Override boolean panelClicked(double mx, double my, int button) {
-        if (button == 0 && maxOffset() > 0 && mx >= x + w - 20 && mx < x + w - 8
-                && my >= y + GRID_Y && my < gridBottom()) {
-            dragging = true;
+        OreScroll track = track();
+        if (button == 0 && track.contains(mx, my)) {
+            scrollbarDrag = track.grab(my);
             setFocused(null);
-            scrollTo(OreUiPaint.scrollOffset(my, y + GRID_Y, gridBottom(), totalRows(), rows));
+            scrollTo(scrollbarDrag.offset(my));
             return true;
         }
         boolean handled = super.panelClicked(mx, my, button);
@@ -129,15 +134,15 @@ final class WaystoneIconPicker extends WaystonePanel {
     }
 
     @Override boolean panelDragged(double mx, double my, int button, double dx, double dy) {
-        if (dragging && button == 0 && maxOffset() > 0) {
-            scrollTo(OreUiPaint.scrollOffset(my, y + GRID_Y, gridBottom(), totalRows(), rows));
+        if (scrollbarDrag != null && button == 0) {
+            scrollTo(scrollbarDrag.offset(my));
             return true;
         }
         return super.panelDragged(mx, my, button, dx, dy);
     }
 
     @Override public boolean mouseReleased(double mx, double my, int button) {
-        dragging = false;
+        if (button == 0) scrollbarDrag = null;
         return super.mouseReleased(mx, my, button);
     }
 
@@ -160,7 +165,8 @@ final class WaystoneIconPicker extends WaystonePanel {
         if (matches.isEmpty()) {
             OreUiPaint.centered(graphics, font, label("no_icons"), x + 12, (y + GRID_Y + gridBottom()) / 2 - 4, w - 24, OreUiPaint.MUTED, 1);
         }
-        OreUiPaint.scrollbar(graphics, x + w - 16, y + GRID_Y, gridBottom(), totalRows(), rows, offset);
+        OreScroll track = track();
+        OreUiPaint.scrollbar(graphics, track, scrollbarDrag != null || track.contains(mx, my));
         if (mx >= x + 12 && mx < x + w - 12 && my >= y + 32 && my < y + 60 && font.width(id.toString()) > w - 56) {
             setTooltipForNextRenderPass(font.split(Component.literal(id.toString()), w - 24));
         }

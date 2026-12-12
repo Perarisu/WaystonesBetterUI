@@ -26,6 +26,7 @@ public final class WaystoneBrowserRegression {
         searchAndDimensions();
         favoriteOrder();
         scrolling();
+        scrollbar();
         gestures();
         System.out.println("Waystone browser model and gestures: " + assertions + " assertions passed");
     }
@@ -89,6 +90,26 @@ public final class WaystoneBrowserRegression {
         equal("empty list starts at zero", 0, WaystoneBrowserModel.clampOffset(99, 0, 3));
         equal("revealing a selected stone below the viewport", 1, WaystoneBrowserModel.revealOffset(0, ENTRIES, WATCH.id(), 2));
         equal("revealing a removed stone clamps to the final page", 1, WaystoneBrowserModel.revealOffset(99, ENTRIES, REMOVED, 2));
+    }
+
+    private static void scrollbar() {
+        equal("no overflow", false, new OreScroll(0, 4, 100, 3, 3, 0).enabled());
+        equal("empty list", false, new OreScroll(0, 4, 100, 0, 3, 0).enabled());
+        equal("track shorter than thumb", false, new OreScroll(0, 4, 14, 90, 3, 0).enabled());
+        OreScroll track = new OreScroll(80, 16, 112, 2001, 3, 711);
+        equal("minimum thumb", 12, track.thumbHeight());
+        equal("track includes its top left", true, track.contains(80, 16));
+        equal("exclusive right edge", false, track.contains(86, 16));
+        equal("exclusive lower edge", false, track.contains(80, 112));
+        double grip = track.thumbTop() + 11.5;
+        OreScroll.Drag drag = track.grab(grip);
+        equal("grabbing a rounded thumb never scrolls", 711, drag.offset(grip));
+        equal("drag above track", 0, drag.offset(0));
+        equal("drag past end", 1998, drag.offset(140));
+        equal("track click centers the thumb", 999, track.grab(64).offset(64));
+        OreScroll last = new OreScroll(80, 16, 112, 9, 3, 6);
+        equal("proportional thumb", 32, last.thumbHeight());
+        equal("last row aligns with bottom", 112, last.thumbTop() + last.thumbHeight());
     }
 
     private static void gestures() {
