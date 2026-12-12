@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,10 +31,9 @@ public final class WaystoneEditor extends WaystonePanel {
     private String draftName;
     private boolean visible;
     private ResourceLocation selected;
-    private EditBox name;
+    private OreTextField name;
     private Button save;
     private Component location;
-    private int locationWidth;
     private Component error;
 
     WaystoneEditor(IWaystone stone, boolean container) {
@@ -88,54 +86,45 @@ public final class WaystoneEditor extends WaystonePanel {
 
     @Override protected void init() {
         boolean ordinary = WaystoneTypes.WAYSTONE.equals(stone.getWaystoneType());
-        panel(328, ordinary ? 136 : 108);
-        Button tile = icon(16, 40, 20, label("pick_icon"), this::preview, () -> false, () ->
+        panel(320, ordinary ? 160 : 136);
+        Button tile = icon(12, 36, 36, label("pick_icon"), this::preview, () -> false, () ->
                 ForgeHooksClient.pushGuiLayer(minecraft, new WaystoneIconPicker(stone, selected, id -> selected = id)));
         tile.setTooltip(Tooltip.create(label("pick_icon")));
-        name = addRenderableWidget(new OreTextField(font, x + 44, y + 50, w - 60, 10, nameLabel(), false));
+        name = addRenderableWidget(new OreTextField(font, x + 56, y + 50, w - 68, OreUiPaint.CONTROL, nameLabel(), false));
         name.setMaxLength(255);
         name.setValue(draftName);
         name.active = tile.active = permissionRequest == null;
         if (name.active) setInitialFocus(name);
         if (ordinary) addVisibilityToggle();
-        int captionWidth = Math.max(font.width(label("cancel")), font.width(label("save")));
-        int buttonWidth = Math.min(w / 4, Math.max(60, captionWidth + 12));
-        int cancelX = w - 16 - buttonWidth * 2;
-        action(cancelX, buttonWidth, label("cancel"), false, this::onClose);
-        save = action(w - 12 - buttonWidth, buttonWidth, label("save"), true, this::save);
-        locationWidth = cancelX - 20;
+        save = actions(label("save"), this::save);
         location = WaystoneBrowserScreen.location(stone);
-        save.active = name.active && (personalAlias || !draftName.isBlank());
+        validateName();
         name.setResponder(value -> {
             draftName = value;
-            save.active = personalAlias || !value.isBlank();
             error = null;
+            validateName();
         });
     }
 
+    private void validateName() {
+        boolean invalid = !personalAlias && draftName.isBlank();
+        name.setInvalid(name.active && invalid);
+        save.active = name.active && !invalid;
+    }
+
     private void addVisibilityToggle() {
-        Checkbox toggle = new Checkbox(x + 16, y + 72, w - 32, 16, label("visible"), visible) {
+        Checkbox toggle = new Checkbox(x + 12, y + 80, w - 24, 20, label("visible"), visible) {
             @Override public void onPress() {
                 super.onPress();
                 WaystoneEditor.this.visible = selected();
             }
 
             @Override public void renderWidget(GuiGraphics g, int mx, int my, float dt) {
-                int left = getX();
-                int top = getY() + 1;
-                int face = selected() ? OreUiPaint.SELECTED : OreUiPaint.SHADOW;
-                if (isHoveredOrFocused()) face = selected() ? OreUiPaint.SELECTED_HOVER : OreUiPaint.HOVER;
-                g.fill(left, top, left + 14, top + 14, OreUiPaint.BORDER);
-                g.fill(left + 1, top + 2, left + 13, top + 13, active ? face : OreUiPaint.SURFACE);
-                if (selected()) {
-                    int color = active ? OreUiPaint.INK : OreUiPaint.MUTED;
-                    for (int i = 0; i < 8; i++) {
-                        int row = top + 8 - Math.abs(2 - i);
-                        g.fill(left + 3 + i, row, left + 4 + i, row + 3, color);
-                    }
-                }
-                OreUiPaint.text(g, font, getMessage(), left + 20, top + 3, width - 20,
+                boolean hover = active && minecraft.screen == WaystoneEditor.this
+                        && (isHovered() || isFocused() && minecraft.getLastInputType().isKeyboard());
+                OreUiPaint.text(g, font, getMessage(), getX(), getY() + 6, width - 36,
                         active ? OreUiPaint.TEXT : OreUiPaint.MUTED, 1);
+                OreUiPaint.toggle(g, getX() + width - 28, getY() + 2, selected(), hover, active);
             }
         };
         toggle.active = permissionRequest == null && canChangeVisibility();
@@ -199,13 +188,17 @@ public final class WaystoneEditor extends WaystonePanel {
         else ForgeHooksClient.popGuiLayer(minecraft);
     }
     @Override void renderContents(GuiGraphics g, int mx, int my) {
-        OreUiPaint.text(g, font, nameLabel(), x + 44, y + 40, w - 60, OreUiPaint.TEXT, 1);
-        Component footer = error != null ? error : location;
-        OreUiPaint.text(g, font, footer, x + 12, y + actionsY + 6, locationWidth,
+        Component caption = nameLabel();
+        OreUiPaint.text(g, font, caption, x + 56, y + 36, w - 68, OreUiPaint.TEXT, 1);
+        Component feedback = error != null ? error : location;
+        int feedbackTop = y + h - OreUiPaint.FOOTER - 20;
+        OreUiPaint.text(g, font, feedback, x + 12, feedbackTop, w - 24,
                 error != null ? OreUiPaint.WARNING : OreUiPaint.MUTED, 1);
-        if (font.width(footer) > locationWidth && mx >= x + 12 && mx < x + 12 + locationWidth
-                && my >= y + actionsY && my < y + actionsY + 20) {
-            setTooltipForNextRenderPass(font.split(footer, w - 24));
+        if (mx < x + 12 || mx >= x + w - 12) return;
+        if (font.width(feedback) > w - 24 && my >= feedbackTop && my < feedbackTop + 12) {
+            setTooltipForNextRenderPass(font.split(feedback, w - 24));
+        } else if (font.width(caption) > w - 68 && mx >= x + 56 && my >= y + 36 && my < y + 48) {
+            setTooltipForNextRenderPass(font.split(caption, w - 24));
         }
     }
 }

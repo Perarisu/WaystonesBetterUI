@@ -24,6 +24,7 @@ public final class MapTravelScreen extends WaystonePanel {
     private final boolean inventoryReturn;
     private Component status = text("checking");
     private boolean available;
+    private boolean checking;
     private Button confirm;
 
     private MapTravelScreen(IWaystone destination, boolean inventoryReturn) {
@@ -63,10 +64,8 @@ public final class MapTravelScreen extends WaystonePanel {
 
     @Override
     protected void init() {
-        panel(328, 144);
-        int buttonWidth = (w - 28) / 2;
-        action(12, buttonWidth, label("cancel"), false, this::onClose);
-        confirm = action(16 + buttonWidth, buttonWidth, text("travel"), true, this::travel);
+        panel(320, 148);
+        confirm = actions(text("travel"), this::travel);
         confirm.active = available;
     }
 
@@ -80,6 +79,7 @@ public final class MapTravelScreen extends WaystonePanel {
     }
 
     private void request(boolean confirmTravel) {
+        checking = true;
         available = false;
         confirm.active = false;
         status = text("checking");
@@ -92,6 +92,7 @@ public final class MapTravelScreen extends WaystonePanel {
             minecraft.setScreen(null);
             return;
         }
+        checking = false;
         available = reply.state() == MapTravelNetwork.State.AVAILABLE;
         confirm.active = available;
         status = reply.message();
@@ -118,20 +119,26 @@ public final class MapTravelScreen extends WaystonePanel {
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY) {
         var icon = destination == null ? WaystoneIcons.NORMAL : WaystoneIcons.resolve(destination);
-        WaystoneIcons.draw(graphics, icon, x + 16, y + 36, 40);
+        WaystoneIcons.draw(graphics, icon, x + 12, y + 36, 32);
         Component name = destinationName.copy().withStyle(net.minecraft.ChatFormatting.BOLD);
-        OreUiPaint.text(graphics, font, name, x + 68, y + 44, w - 84, OreUiPaint.TEXT, 1);
-        OreUiPaint.text(graphics, font, location, x + 68, y + 60, w - 84, OreUiPaint.MUTED, 1);
-        int lineY = y + 84;
-        for (var line : font.split(fittedStatus(w - 32), w - 32)) {
-            if (lineY + font.lineHeight > y + h - OreUiPaint.FOOTER) break;
-            graphics.drawString(font, line, x + 16, lineY, available ? OreUiPaint.BLUE : OreUiPaint.TEXT, false);
-            lineY += font.lineHeight;
+        boolean hasLocation = !location.getString().isEmpty();
+        OreUiPaint.text(graphics, font, name, x + 56, y + (hasLocation ? 40 : 48), w - 68, OreUiPaint.TEXT, 1);
+        OreUiPaint.text(graphics, font, location, x + 56, y + 56, w - 68, OreUiPaint.MUTED, 1);
+        int statusTop = y + 80;
+        int bottom = y + h - OreUiPaint.FOOTER;
+        graphics.fill(x + 1, statusTop, x + w - 1, bottom, OreUiPaint.SHADOW);
+        var lines = font.split(fittedStatus(w - 24), w - 24);
+        int lineY = statusTop + (bottom - statusTop - Math.min(2, lines.size()) * 12) / 2 + 2;
+        int statusColor = checking ? OreUiPaint.MUTED : available ? OreUiPaint.BLUE : OreUiPaint.WARNING;
+        for (var line : lines) {
+            if (lineY + font.lineHeight > bottom) break;
+            graphics.drawString(font, line, x + 12, lineY, statusColor, false);
+            lineY += 12;
         }
-        if (mouseX >= x + 16 && mouseX < x + w - 16 && mouseY >= y + 36 && mouseY < y + h - OreUiPaint.FOOTER) {
-            Component full = mouseY < y + 56 ? name : mouseY < y + 80 ? location : status;
-            int availableWidth = full == status ? w - 32 : w - 84;
-            if (font.width(full) > availableWidth) setTooltipForNextRenderPass(font.split(full, w - 32));
+        if (mouseX >= x + 12 && mouseX < x + w - 12 && mouseY >= y + 36 && mouseY < bottom) {
+            Component full = mouseY >= statusTop ? status : mouseY < y + 54 || !hasLocation ? name : location;
+            int availableWidth = full == status ? w - 24 : w - 68;
+            if (font.width(full) > availableWidth) setTooltipForNextRenderPass(font.split(full, w - 24));
         }
     }
 
