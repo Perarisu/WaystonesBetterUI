@@ -1,3 +1,8 @@
+## 0.3.3
+
+- Redrew all six 16×16 waystone icons with distinct carvings, shaded caps and stepped bases. All variants share a six-pixel shaft and the same silhouette.
+- Moved the colored outline behind the artwork on Diorama’s fullscreen map. Two GUI pixels show outside the icon and one sits under its edge, preserving fine strokes and the original colors of opaque pixels.
+
 ## 0.3.2
 
 - Removed the white hover and selection outlines from waystone controls. Background colors now indicate hover, keyboard focus and selection.

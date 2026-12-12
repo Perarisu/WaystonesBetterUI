@@ -10,12 +10,12 @@
 
 从列表「⋮ → 编辑」或 Diorama 大地图右键石碑打开编辑页。同维度、距离石碑中心 8 格以内且有编辑权限时可更改公共名称。其他情况下可设置个人别名，留空并保存即可恢复公共名称。点击名称左侧的图标，选好后点「选用」，再点「保存」。别名和图标按玩家、世界或服务器及石碑分别保存。
 
-选图页默认列出石碑图案。输入文件名、资源路径或已翻译的物品、方块名称，可以查找已加载模组和资源包中的 PNG，例如 `diamond` 或 `minecraft:textures/item/diamond.png`。资源包可将自定义透明图案放在 `assets/<namespace>/textures/waypoint_icons/`，例如 `assets/my_pack/textures/waypoint_icons/camp.png`。建议使用 16×16 贴图，以小写英文、数字或下划线命名。启用资源包并重载后，搜索 `camp` 即可选用。
+选图页默认列出石碑图案。输入文件名、资源路径或已翻译的物品、方块名称，可以查找已加载模组和资源包中的 PNG，例如 `diamond` 或 `minecraft:textures/item/diamond.png`。资源包可将自定义透明图案放在 `assets/<namespace>/textures/waypoint_icons/`，例如 `assets/my_pack/textures/waypoint_icons/camp.png`。建议使用 16×16 贴图，以小写英文、数字或下划线命名。启用资源包并重载后，搜索 `camp` 即可选用。六款内置石碑图案由 `tools/DrawWaystoneIcons.java` 的 16×16 手绘像素网格生成，可用 JDK 17 运行 `java tools/DrawWaystoneIcons.java --write-assets` 重新导出。
 
 ## 大地图与休整
 
 - **Diorama 小地图**　启用小地图和点位显示后，只显示当前视野内已激活的普通石碑。可见范围跟随缩放、旋转和圆形或方形边界变化。
-- **Diorama 全屏地图**　按地图键（默认 M）打开。石碑图标的基准边长为 24 个 GUI 像素，随地图的点位大小设置缩放。每座石碑的描边颜色随机分配后固定，宽 3 个 GUI 像素，紧贴图案轮廓。左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
+- **Diorama 全屏地图**　按地图键（默认 M）打开。石碑图标的基准边长为 24 个 GUI 像素，随地图的点位大小设置缩放。每座石碑的描边颜色随机分配后固定。彩色描边绘制在图案下方，外侧露出 2 个 GUI 像素，内侧 1 个像素由原图覆盖。左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
 - **石碑休整**　默认在已激活或公开的普通石碑 8 格范围内，每 40 tick 恢复 1 点生命。受伤后先等 100 tick，再累计恢复间隔，第一次回血约在 7 秒后。离开范围中断累计，多碑重叠只生效一次。在存档的 `serverconfig/waystones_better_ui-server.toml` 中可调整半径、受伤等待时间、恢复间隔、回血量和饥饿恢复量（默认 0）。
 
 ## 安装关系
@@ -41,7 +41,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.2.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.3.3.jar
 ```
 
 ## CurseForge distribution
