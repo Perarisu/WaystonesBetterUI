@@ -1,0 +1,45 @@
+experimental_world	confirmed Forge prompt for the disposable dimension world
+gui_scale	4.0
+gui_size	320x240
+forge_search_short	Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.2)
+forge_search_chinese	传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.2)
+forge_search_full	Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.2)
+setup_0	Amber Camp bb782cf9-d335-4e4f-9e5b-36820750c49b
+setup_12	Mountain Pass 646a69c3-3d4a-4d1c-9216-e2aa380de348
+setup_26	Pine Ridge a1e73891-84ee-4993-a412-3cd22d8fc48c
+setup_42	Violet Dock 51fd4a97-5ab5-4efc-9809-d2b707df41e4
+setup_55	Coral Gate a34863df-03e0-49fa-acb0-954d9ecfd778
+waystone_use	SUCCESS
+waystone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+waystone_original_rows	[Amber Camp, Mountain Pass, Pine Ridge]
+waystone_slots	3 recessed 22x22 slots, gray destinations and blue origin
+slot_drag	row-only hover, hold icon for blue preview, release outside without sorting or travel
+all_tab_hover	scale 4.0, face #A8C6FF, above #1E1E1F, below #313233
+button_release	press, release outside: no change; click inside: favorite
+list_favorites	Pine Ridge starred, favorites only, all, unstar, empty favorites, all restored
+waystone_filtered_rows	Pine -> Pine Ridge
+waystone_clicked	Pine Ridge
+waystone_server_arrival	26.5,65.5,7.5
+waystone_client_arrival	26.5,65.5,7.5
+sharestone_use	SUCCESS
+sharestone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE
+sharestone_original_rows	[Coral Gate, Violet Dock]
+sharestone_slots	2 recessed 22x22 slots, gray destinations and blue origin
+sharestone_filtered_rows	Coral -> Coral Gate
+sharestone_clicked	Coral Gate
+sharestone_server_arrival	55.5,65.5,7.5
+sharestone_client_arrival	55.5,65.5,7.5
+cataclysm_dimension:cataclysm_souls_anvil	魂锻砧墟
+cataclysm_dimension:cataclysm_infernos_maw	焚烬之喉
+cataclysm_dimension:cataclysm_eternal_frosthold	永锢冰狱
+cataclysm_dimension:cataclysm_sanctum_fallen	圣陨禁域
+cataclysm_dimension:cataclysm_pharaohs_bane	法老诅境
+cataclysm_dimension:cataclysm_abyssal_depths	渊墟沉都
+cataclysm_dimension:cataclysm_bastion_lost	遗亡坚垒
+cataclysm_dimension:cataclysm_forge_of_aeons	万古熔炉
+dimension_setup_0	迎风驿碑 a50c41dd-6228-4657-b0d9-deb7253ccb6a
+dimension_editor	万古熔炉 · 0, 65, 8
+dimension_use	SUCCESS
+dimension_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+dimension_sidebar	万古熔炉
+dimension_search	cataclysm_dimension:cataclysm_forge_of_aeons / 万古熔炉 -> 迎风驿碑

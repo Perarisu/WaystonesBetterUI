@@ -1,0 +1,52 @@
+gui_scale	4.0
+gui_size	320x240
+forge_search_short	Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.2)
+forge_search_chinese	传送石碑 -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.2)
+forge_search_full	Waystones – Better UI -> waystones_better_ui, Waystones – Better UI (传送石碑-更好的界面) (0.4.2)
+setup_0	Amber Camp 340b2f9b-6e30-45ca-b7ad-5187ee59a030
+setup_12	Mountain Pass 94524ef9-a1d2-4a3f-a07a-d38657d8d2f4
+setup_26	Pine Ridge 3b6cf721-79d0-4952-b6f1-ba1ff00e1257
+setup_42	Violet Dock 23c02367-a705-4866-9dcc-6541239e8d24
+setup_55	Coral Gate df995106-109f-4c30-bc28-7b55d2e96b10
+waystone_use	SUCCESS
+waystone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+waystone_original_rows	[Amber Camp, Mountain Pass, Pine Ridge]
+waystone_slots	3 recessed 22x22 slots, gray destinations and blue origin
+slot_drag	row-only hover, hold icon for blue preview, release outside without sorting or travel
+all_tab_hover	scale 4.0, face #A8C6FF, above #1E1E1F, below #313233
+button_release	press, release outside: no change; click inside: favorite
+list_favorites	Pine Ridge starred, favorites only, all, unstar, empty favorites, all restored
+waystone_filtered_rows	Pine -> Pine Ridge
+waystone_clicked	Pine Ridge
+waystone_server_arrival	26.5,65.5,7.5
+waystone_client_arrival	26.5,65.5,7.5
+sharestone_use	SUCCESS
+sharestone_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu SHARESTONE_TO_SHARESTONE
+sharestone_original_rows	[Coral Gate, Violet Dock]
+sharestone_slots	2 recessed 22x22 slots, gray destinations and blue origin
+sharestone_filtered_rows	Coral -> Coral Gate
+sharestone_clicked	Coral Gate
+sharestone_server_arrival	55.5,65.5,7.5
+sharestone_client_arrival	55.5,65.5,7.5
+inventory_cancel	native inventory button, NEAREST -> Pine Ridge / 背包传送 · 免费
+inventory-confirmation_slot	36x36 preview with inset edges
+inventory_server_cancel	33.5,64.0,10.2
+inventory_client_cancel	33.5,64.0,10.2
+inventory_confirm	native inventory button, NEAREST -> Pine Ridge / 背包传送 · 免费
+inventory_server_confirm	26.5,65.5,7.5
+inventory_client_confirm	26.5,65.5,7.5
+restricted_use	SUCCESS
+restricted_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+restricted_visitor	saved and reopened local 林间驿站, server kept Pine Ridge
+restricted_owner	server and display 松岭营地, alias cleared within 3 ms of observing server save
+setup_4	Camp 4 0b1a5ec8-e424-4738-a6ea-008f04bd41ee
+setup_8	Camp 8 4f2b55b2-ebd7-4011-a1b5-db6977e10590
+setup_16	Camp 16 f227a394-8f98-402d-abde-656785d2cd09
+setup_20	Camp 20 cc2bd3df-a5bd-4e38-907d-96ef0b6ac6c8
+setup_30	Camp 30 5416147d-5468-481c-804a-18c91a837fb3
+setup_34	Camp 34 e92aeb05-bbfe-43ed-9bb3-10edbb84e656
+setup_38	云海群岛 · 北方高塔与远古遗迹之间的旅人驿站 991cbd3a-e420-4f0f-800e-2052de9e0f60
+paged_use	SUCCESS
+paged_server_menu	net.blay09.mods.waystones.menu.WaystoneSelectionMenu WAYSTONE_TO_WAYSTONE
+paged_browser	10 destinations, restored dimension, visible labels and offset 3
+long_name	full name retained for search and tooltip: 云海群岛 · 北方高塔与远古遗迹之间的旅人驿站
