@@ -40,12 +40,31 @@ public final class WaystoneInteractionProbe {
 
     private static void run(Instrumentation instrumentation) {
         try {
-            while (!Files.exists(Path.of("probe.request"))) Thread.sleep(200);
+            while (!Files.exists(Path.of("probe.request")) && !Files.exists(Path.of("probe.world-load"))) Thread.sleep(200);
             Class<?> minecraft = Arrays.stream(instrumentation.getAllLoadedClasses())
                 .filter(c -> c.getName().equals(MC + "client.Minecraft")).findFirst().orElseThrow();
             gameLoader = minecraft.getClassLoader();
             client = invoke(minecraft, "m_91087_");
             Files.createDirectory(OUTPUT);
+            if (Files.exists(Path.of("test-dimensions"))) {
+                while (!Files.exists(Path.of("probe.request"))) {
+                    on(client, () -> {
+                        Object screen = activeScreen();
+                        if (type(MC + "client.gui.screens.ConfirmScreen").isInstance(screen)
+                                && "selectWorld.backupQuestion.experimental".equals(translationKey(invoke(screen, "m_96636_")))) {
+                            for (Object widget : children(screen)) {
+                                if ("gui.proceed".equals(translationKey(invoke(widget, "m_6035_")))) {
+                                    record("experimental_world", "confirmed Forge prompt for the disposable dimension world");
+                                    click(screen, widget);
+                                    break;
+                                }
+                            }
+                        }
+                        return null;
+                    });
+                    Thread.sleep(200);
+                }
+            }
             on(client, () -> {
                 player = field(client, "f_91074_");
                 server = invoke(client, "m_91092_");
@@ -64,6 +83,7 @@ public final class WaystoneInteractionProbe {
                 testMapTravel();
                 testRest();
             }
+            if (Files.exists(Path.of("test-dimensions"))) testDimensions();
             Files.writeString(Path.of("probe.result"), "passed\n");
             on(client, () -> invoke(client, "m_91395_"));
         } catch (Throwable t) {
@@ -117,6 +137,94 @@ public final class WaystoneInteractionProbe {
             testRestrictedRename();
             testPagedBrowser();
         }
+    }
+
+    private static String translationKey(Object component) throws Exception {
+        return (String) invoke(invoke(component, "m_214077_"), "m_237508_");
+    }
+
+    private static void testDimensions() throws Exception {
+        boolean chinese = Files.readString(Path.of("test-dimensions")).equals("zh_cn");
+        String prefix = "cataclysm_dimension:cataclysm_";
+        String forge = prefix + "forge_of_aeons";
+        String name = chinese ? "万古熔炉" : "Forge of Aeons";
+        Map<String, String> names = Map.of(
+            forge, name,
+            prefix + "abyssal_depths", chinese ? "渊墟沉都" : "Abyssal Depths",
+            prefix + "pharaohs_bane", chinese ? "法老诅境" : "Pharaoh's Bane",
+            prefix + "infernos_maw", chinese ? "焚烬之喉" : "Inferno's Maw",
+            prefix + "souls_anvil", chinese ? "魂锻砧墟" : "Soulforge Anvil",
+            prefix + "bastion_lost", chinese ? "遗亡坚垒" : "Bastion of the Lost",
+            prefix + "sanctum_fallen", chinese ? "圣陨禁域" : "Sanctum Fallen",
+            prefix + "eternal_frosthold", chinese ? "永锢冰狱" : "Eternal Frosthold");
+        on(client, () -> {
+            for (var entry : names.entrySet()) {
+                Object text = invoke(type(SCREEN), "dimensionName", entry.getKey());
+                checkEqual(entry.getValue(), invoke(text, "getString"), entry.getKey());
+                record(entry.getKey(), entry.getValue());
+            }
+            String unknown = "test:cataclysm_forge_of_aeons";
+            checkEqual(unknown, invoke(invoke(type(SCREEN), "dimensionName", unknown), "getString"), "unknown dimension");
+            return null;
+        });
+        on(server, () -> {
+            for (Object level : (Iterable<?>) invoke(server, "m_129785_")) {
+                if (!forge.equals(dimensionId(level))) continue;
+                command("execute in " + forge + " run forceload add -3 5 3 12");
+                command("execute in " + forge + " run fill -3 64 5 3 70 12 minecraft:air");
+                command("execute in " + forge + " run fill -3 63 5 3 63 12 minecraft:smooth_stone");
+                invoke(serverPlayer, "m_8999_", level, 0.5, 64.0, 10.2, 180f, 12f);
+                stone(level, 0, "waystone", "迎风驿碑", true);
+                invoke(type(WS + "core.WaystoneSyncManager"), "sendActivatedWaystones", serverPlayer);
+                return null;
+            }
+            throw new AssertionError("Missing server dimension " + forge);
+        });
+        await("client in " + forge, client, () -> {
+            player = field(client, "f_91074_");
+            Object level = field(client, "f_91073_");
+            return player != null && level != null && forge.equals(dimensionId(level)) && activeScreen() != null
+                    && activeScreen().getClass().getSimpleName().equals("WaystoneEditor");
+        });
+        screenshot("dimension-editor");
+        on(client, () -> {
+            Object editor = activeScreen();
+            Object location = invoke(field(editor, "location"), "getString");
+            checkEqual(name + " · 0, 65, 8", location, "editor location");
+            record("dimension_editor", location);
+            invoke(editor, "m_7379_");
+            return null;
+        });
+        Object browser = openBrowser(0, "迎风驿碑", "dimension");
+        on(client, () -> {
+            checkEqual(forge, field(browser, "dimension"), "selected dimension ID");
+            for (Object widget : children(browser)) {
+                if (widget.getClass().getSimpleName().equals("CategoryButton") && forge.equals(field(widget, "id"))) {
+                    checkEqual(name, invoke(invoke(widget, "m_6035_"), "getString"), "sidebar label");
+                    record("dimension_sidebar", name);
+                    return null;
+                }
+            }
+            throw new AssertionError("Missing dimension button");
+        });
+        screenshot("dimension-sidebar");
+        on(client, () -> {
+            click(browser, labeled(browser, "all_dimensions"));
+            for (String query : List.of(forge, name)) {
+                if (query.equals(name)) click(browser, labeled(browser, "clear_search"));
+                enterText(browser, field(browser, "search"), query);
+                List<?> matches = (List<?>) field(browser, "filtered");
+                checkEqual(1, matches.size(), "search " + query);
+                checkEqual(forge, invoke(matches.get(0), "dimension"), "matched dimension");
+            }
+            record("dimension_search", forge + " / " + name + " -> 迎风驿碑");
+            return null;
+        });
+        screenshot("dimension-search");
+    }
+
+    private static String dimensionId(Object level) throws Exception {
+        return invoke(invoke(level, "m_46472_"), "m_135782_").toString();
     }
 
     private static void testPagedBrowser() throws Exception {
@@ -218,7 +326,10 @@ public final class WaystoneInteractionProbe {
     }
 
     private static void stone(int x, String fieldName, String name, boolean activate) throws Exception {
-        Object level = invoke(server, "m_129783_");
+        stone(invoke(server, "m_129783_"), x, fieldName, name, activate);
+    }
+
+    private static void stone(Object level, int x, String fieldName, String name, boolean activate) throws Exception {
         Object position = pos(x), block = field(type(WS + "block.ModBlocks"), fieldName);
         Object state = invoke(block, "m_49966_");
         invoke(level, "m_46597_", position, state);
@@ -230,7 +341,7 @@ public final class WaystoneInteractionProbe {
         invoke(invoke(type(WS + "core.WaystoneManager"), "get", server), "updateWaystone", stone);
         if (activate) invoke(type(WS + "core.PlayerWaystoneManager"), "activateWaystone", serverPlayer, stone);
         invoke(type(WS + "core.WaystoneSyncManager"), "sendWaystoneUpdateToAll", server, stone);
-        record("setup_" + x, name + " " + invoke(stone, "getWaystoneUid"));
+        record((level == invoke(server, "m_129783_") ? "setup_" : "dimension_setup_") + x, name + " " + invoke(stone, "getWaystoneUid"));
     }
 
     private static Object openBrowser(int from, String source, String label) throws Exception {
@@ -356,6 +467,10 @@ public final class WaystoneInteractionProbe {
             double scale = renderScale(screen);
             checkEqual(0x58585A, pixel(hover, scale, left + 3, top + 15), "row hover");
             verifySlot(hover, scale, left + 5, top + 4, 22, false);
+            if (!(boolean) invoke(client, "m_91302_")) {
+                invoke(client, "m_7440_", true);
+                record("slot_drag_focus", "sent window-active event to the isolated client before synthetic press");
+            }
             double factor = (float) invoke(screen, "contentScale");
             require((boolean) invoke(screen, "m_6375_", (left + 16) * factor, (top + 16) * factor, 0), "hold slot");
             return null;

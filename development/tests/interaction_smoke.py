@@ -42,6 +42,7 @@ def main():
     for name in ['java', 'version-json', 'client-jar', 'libraries', 'assets', 'gate-run', 'addon', 'waystones', 'balm']:
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--pack-mods', type=Path)
+    parser.add_argument('--cataclysm', type=Path, nargs=4, metavar=('DIMENSIONS', 'CATACLYSM', 'LIONFISH', 'CURIOS'))
     parser.add_argument('--shader-archive', type=Path, help='stage a matching input archive for the pack’s Euphoria Patcher')
     parser.add_argument('--diorama', type=Path, help='Exercise the bound fullscreen-map key, travel, and rest in this Diorama build.')
     parser.add_argument('--baseline', action='store_true', help='only test the previous version’s Forge list registration')
@@ -49,6 +50,8 @@ def main():
     parser.add_argument('--compact', action='store_true', help='exercise the 320 x 240 minimum GUI at scale 4')
     parser.add_argument('--language', choices=['en_us','zh_cn'], default='en_us')
     opts = parser.parse_args()
+    if opts.cataclysm and (opts.pack_mods or opts.baseline or opts.inventory_return):
+        parser.error('--cataclysm requires a standalone candidate without --inventory-return.')
     if opts.baseline and opts.diorama:
         parser.error('--diorama requires a candidate with map travel and rest.')
     if opts.inventory_return and (opts.baseline or opts.diorama or opts.pack_mods):
@@ -86,6 +89,9 @@ def main():
         jars = [opts.addon]
     else:
         jars = [opts.addon, opts.waystones, opts.balm]
+        if opts.cataclysm:
+            jars.extend(opts.cataclysm)
+            (game / 'test-dimensions').write_text(opts.language, encoding='utf-8')
         if opts.diorama:
             jars.append(opts.diorama)
     for jar in jars:
@@ -135,7 +141,10 @@ def main():
             stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW) as proc:
         try:
             while proc.poll() is None and time.monotonic() < deadline:
-                if not started and base.USER + '[local:' in base.read(log):
+                current_log = base.read(log) if not started else ''
+                if opts.cataclysm and 'Found new data pack base_dimension' in current_log:
+                    (game / 'probe.world-load').touch(exist_ok=True)
+                if not started and base.USER + '[local:' in current_log:
                     time.sleep(2)
                     (game / 'probe.request').touch(exist_ok=False)
                     started = True
@@ -172,6 +181,9 @@ def main():
                         and events.get('gui_scale') == str(float(gui_scale)))
     if opts.compact:
         report['passed'] = report['passed'] and events.get('gui_size') == '320x240'
+    if opts.cataclysm:
+        report['cataclysm'] = {jar.name: base.sha256(mods / jar.name) for jar in opts.cataclysm}
+        report['passed'] = report['passed'] and 'dimension_search' in events
     if opts.inventory_return:
         report['passed'] = report['passed'] and all('inventory_' + side + '_' + action in events
                                                    for side in ('client', 'server') for action in ('cancel', 'confirm'))
