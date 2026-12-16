@@ -2,9 +2,11 @@
 
 面向 Minecraft **1.20.1 / Forge** 的独立 Waystones 附属模组，计划在 **CurseForge** 分发。首版面向单人世界与多人服务器，玩家和整合包作者可按需选配地图。
 
-**0.4.1 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
+**0.4.2 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
 
 ## 石碑界面
+
+支持按本地化维度名或完整维度 ID 搜索，例如「万古熔炉」或 `cataclysm_dimension:cataclysm_forge_of_aeons`。支持「灾变：维度」的八个维度。没有译名时仍显示完整 ID。资源包可用 `dimension.<命名空间>.<路径>` 提供维度名，路径中的 `/` 换成 `.`。
 
 列表、编辑、选图和传送确认使用灰蓝 OreUI 控件。浅蓝突出所选页签与主要操作，暗蓝标记所选维度和当前位置，金色星标表示收藏。列表中的图标嵌在灰蓝凹槽里，点击图标和点击所在行效果相同。按钮按下后可移出再松开以取消。按名称、坐标或维度搜索，点星标收藏常用目的地，长按拖动调整顺序。短按目的地按 Waystones 的规则传送。界面提供简中、繁中、英语、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
 
@@ -43,7 +45,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.4.1.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.4.2.jar
 ```
 
 ## CurseForge distribution

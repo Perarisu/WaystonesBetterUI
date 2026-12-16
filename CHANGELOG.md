@@ -1,3 +1,7 @@
+## 0.4.2
+
+- Resolve all eight Cataclysm Dimension names from the mod's biome translations when no explicit dimension labels exist. Also recognize matching `dimension_type` translations. Full dimension IDs remain searchable.
+
 ## 0.4.1
 
 - Set waystone and sharestone icons into recessed gray-blue slots in destination rows, drag previews, the editor, the icon picker preview and travel dialogs. The artwork keeps its original size. Map markers and click targets are unchanged.

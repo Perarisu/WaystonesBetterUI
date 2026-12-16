@@ -24,6 +24,7 @@ public final class WaystoneBrowserRegression {
 
     public static void main(String[] args) {
         searchAndDimensions();
+        dimensionTranslations();
         favoriteOrder();
         scrolling();
         scrollbar();
@@ -60,6 +61,25 @@ public final class WaystoneBrowserRegression {
         equal("saved dimensions take precedence, missing and repeated ones are ignored",
                 List.of("test:z", END, OVERWORLD, NETHER, "test:a"), WaystoneBrowserModel.sortedDimensions(available,
                         List.of("missing", "test:z", END, "test:z"), id -> id));
+    }
+
+    private static void dimensionTranslations() {
+        String namespace = "cataclysm_dimension";
+        String forge = "cataclysm_forge_of_aeons";
+        String biome = "biome.cataclysm_dimension.badlands";
+        String direct = "dimension.cataclysm_dimension.cataclysm_forge_of_aeons";
+        String custom = "gui.waystones_better_ui." + direct;
+        equal("biome alias", biome, DimensionNames.translationKey(namespace, forge, biome::equals).orElseThrow());
+        equal("explicit translation wins", direct,
+                DimensionNames.translationKey(namespace, forge, Set.of(direct, custom, biome)::contains).orElseThrow());
+        equal("pack label wins over alias", custom,
+                DimensionNames.translationKey(namespace, forge, Set.of(custom, biome)::contains).orElseThrow());
+        equal("no alias across namespaces", true, DimensionNames.translationKey("other", forge, biome::equals).isEmpty());
+        equal("unknown path has no alias", true, DimensionNames.translationKey(namespace, "other", biome::equals).isEmpty());
+        equal("missing language key falls back to ID", true, DimensionNames.translationKey(namespace, forge, key -> false).isEmpty());
+        for (String key : List.of("dimension.pack.deep.caves.name", "dimension_type.pack.deep.caves", "biome.pack.deep.caves")) {
+            equal("nested path: " + key, key, DimensionNames.translationKey("pack", "deep/caves", key::equals).orElseThrow());
+        }
     }
 
     private static void favoriteOrder() {

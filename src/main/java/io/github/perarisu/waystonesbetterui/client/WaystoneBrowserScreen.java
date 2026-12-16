@@ -1171,23 +1171,11 @@ public final class WaystoneBrowserScreen extends AbstractContainerScreen<Wayston
 
    public static Component dimensionName(String dimension) {
       ResourceLocation id = ResourceLocation.parse(dimension);
-      String path = id.getPath().replace('/', '.');
       if (id.getNamespace().equals("minecraft") && Set.of("overworld", "the_nether", "the_end").contains(id.getPath())) {
-         return label("dimension.minecraft." + path);
-      } else {
-         for (String key : List.of(
-            "dimension." + id.getNamespace() + "." + path,
-            "dimension." + id.getNamespace() + "." + path + ".name",
-            "gui.waystones_better_ui.dimension." + id.getNamespace() + "." + path,
-            "biome." + id.getNamespace() + "." + path
-         )) {
-            if (I18n.exists(key)) {
-               return Component.translatable(key);
-            }
-         }
-
-         return Component.literal(dimension);
+         return label("dimension.minecraft." + id.getPath());
       }
+      return DimensionNames.translationKey(id.getNamespace(), id.getPath(), I18n::exists)
+         .map(Component::translatable).orElseGet(() -> Component.literal(dimension));
    }
 
    private final class CategoryButton extends OreButton {
