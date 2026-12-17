@@ -41,11 +41,21 @@ public final class WaystoneInteractionProbe {
     private static void run(Instrumentation instrumentation) {
         try {
             while (!Files.exists(Path.of("probe.request")) && !Files.exists(Path.of("probe.world-load"))) Thread.sleep(200);
+            if (Files.exists(Path.of("dedicated-server"))) {
+                setupDedicated(instrumentation);
+                return;
+            }
             Class<?> minecraft = Arrays.stream(instrumentation.getAllLoadedClasses())
                 .filter(c -> c.getName().equals(MC + "client.Minecraft")).findFirst().orElseThrow();
             gameLoader = minecraft.getClassLoader();
             client = invoke(minecraft, "m_91087_");
             Files.createDirectory(OUTPUT);
+            if (Files.exists(Path.of("dedicated-client"))) {
+                testDedicated(Files.readString(Path.of("dedicated-client")).equals("full"));
+                Files.writeString(Path.of("probe.result"), "passed\n");
+                on(client, () -> invoke(client, "m_91395_"));
+                return;
+            }
             if (Files.exists(Path.of("test-dimensions"))) {
                 while (!Files.exists(Path.of("probe.request"))) {
                     on(client, () -> {
@@ -91,6 +101,55 @@ public final class WaystoneInteractionProbe {
             try { Files.writeString(Path.of("probe.result"), "FAILED " + t + "\n"); }
             catch (Exception io) { io.printStackTrace(); }
         }
+    }
+
+    private static void setupDedicated(Instrumentation instrumentation) throws Exception {
+        Class<?> hooks = Arrays.stream(instrumentation.getAllLoadedClasses())
+                .filter(cls -> cls.getName().equals("net.minecraftforge.server.ServerLifecycleHooks")).findFirst().orElseThrow();
+        gameLoader = hooks.getClassLoader();
+        server = invoke(hooks, "getCurrentServer");
+        Files.createDirectory(OUTPUT);
+        on(server, () -> {
+            serverPlayer = ((List<?>) invoke(invoke(server, "m_6846_"), "m_11314_")).get(0);
+            setupStones();
+            command("difficulty normal");
+            command("gamerule naturalRegeneration false");
+            invoke(serverPlayer, "m_21153_", 8.0F);
+            return null;
+        });
+        Files.writeString(Path.of("probe.result"), "ready");
+    }
+
+    private static void testDedicated(boolean full) throws Exception {
+        String root = "io.github.perarisu.waystonesbetterui.";
+        on(client, () -> {
+            player = field(client, "f_91074_");
+            require(player != null && invoke(client, "m_91092_") == null, "dedicated connection");
+            Object connection = invoke(invoke(client, "m_91403_"), "m_104910_");
+            checkEqual(full, invoke(type(root + "travel.MapTravelNetwork"), "available", connection), "map channel");
+            Object defaults = field(type(root + "rest.RestNetwork$Preferences"), "DEFAULT");
+            checkEqual(full, invoke(type(root + "rest.RestNetwork"), "configure", connection, defaults), "rest channel");
+            record("server_addon", full);
+            return null;
+        });
+        Object screen = openBrowser(0, "Amber Camp", "dedicated");
+        await("Mountain Pass row", client, () -> button(screen, "Mountain Pass") != null);
+        screenshot("dedicated-list");
+        on(client, () -> {
+            click(screen, button(screen, "Mountain Pass"));
+            return null;
+        });
+        await("Waystones arrival", client, () -> activeScreen() == null && Math.abs((double) invoke(player, "m_20185_") - 12.5) < 3);
+        Thread.sleep(2000);
+        on(client, () -> {
+            float health = (float) invoke(player, "m_21223_");
+            checkEqual(full ? 1 : -1, regeneration(player), "Regeneration II");
+            checkEqual(full, field(type(root + "client.RestParticles"), "rings") != null, "green ring packet");
+            require(full ? health > 8 : health == 8, "health after warp: " + health);
+            record("native_arrival", "Mountain Pass x=" + invoke(player, "m_20185_") + ", health=" + health
+                    + ", regeneration=" + (regeneration(player) + 1) + ", rings=" + full);
+            return null;
+        });
     }
 
     private static void testModList() throws Exception {
@@ -358,6 +417,7 @@ public final class WaystoneInteractionProbe {
         await("open " + label + " list", client, () -> field(client, "f_91080_") != null
             && field(client, "f_91080_").getClass().getName().equals(SCREEN));
         Object screen = on(client, () -> field(client, "f_91080_"));
+        if (server == null) return screen;
         on(server, () -> {
             Object menu = field(serverPlayer, "f_36096_");
             require(type(WS + "menu.WaystoneSelectionMenu").isInstance(menu), "native menu " + menu);

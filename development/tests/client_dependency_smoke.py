@@ -101,7 +101,7 @@ def arguments(items, variables):
     return result
 
 
-def make_args(opts, game, run, java, probe='ClientDependencyProbe', resolution=(854, 480), heap='3G'):
+def make_args(opts, game, run, java, probe='ClientDependencyProbe', resolution=(854, 480), heap='3G', port=None):
     data = json.loads(opts.version_json.read_text(encoding='utf-8-sig'))
     if data['mainClass'] != 'cpw.mods.bootstraplauncher.BootstrapLauncher':
         raise ValueError('A merged Forge client descriptor is required')
@@ -137,9 +137,14 @@ def make_args(opts, game, run, java, probe='ClientDependencyProbe', resolution=(
                 '--quickPlaySingleplayer': WORLD, '--gameDir': str(game)}
     if any(game_args[game_args.index(k) + 1] != v for k, v in expected.items()):
         raise ValueError('Unexpected Forge client arguments')
+    if port is not None:
+        index = game_args.index('--quickPlaySingleplayer')
+        game_args[index:index + 2] = ['--quickPlayMultiplayer', f'127.0.0.1:{port}']
     full_args = ['-Xms256m', f'-Xmx{heap}', '-Dfile.encoding=UTF-8', '-Duser.country=US', '-Duser.language=en',
                  f'-javaagent:{agent}', *arguments(data['arguments']['jvm'], variables), data['mainClass'], *game_args]
     args_file = run / 'client.args'
+    if port is not None:
+        full_args.insert(0, '-Djava.net.preferIPv4Stack=true')
     args_file.write_text('\n'.join('"' + x.replace('\\', '\\\\').replace('"', '\\"') + '"'
                                   for x in full_args) + '\n', encoding='utf-8')
     return args_file
