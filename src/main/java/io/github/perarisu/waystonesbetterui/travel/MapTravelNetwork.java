@@ -2,6 +2,7 @@ package io.github.perarisu.waystonesbetterui.travel;
 
 import io.github.perarisu.waystonesbetterui.client.map.MapTravelClient;
 import java.util.UUID;
+import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +18,7 @@ public final class MapTravelNetwork {
     private static final String VERSION = "1";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("waystones_better_ui", "map_travel"), () -> VERSION,
-            VERSION::equals, VERSION::equals);
+            NetworkRegistry.acceptMissingOr(VERSION), VERSION::equals);
 
     private MapTravelNetwork() {}
 
@@ -59,6 +60,10 @@ public final class MapTravelNetwork {
                 .consumerMainThread((reply, context) -> {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> MapTravelClient.receive(reply));
                 }).add();
+    }
+
+    public static boolean available(Connection connection) {
+        return connection.isConnected() && (connection.isMemoryConnection() || CHANNEL.isRemotePresent(connection));
     }
 
     public static void request(UUID requestId, UUID target, boolean confirm) {

@@ -79,6 +79,11 @@ public final class MapTravelScreen extends WaystonePanel {
     }
 
     private void request(boolean confirmTravel) {
+        var listener = minecraft.getConnection();
+        if (listener == null || !MapTravelNetwork.available(listener.getConnection())) {
+            onClose();
+            return;
+        }
         checking = true;
         available = false;
         confirm.active = false;

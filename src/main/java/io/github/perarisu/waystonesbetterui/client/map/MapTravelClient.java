@@ -22,7 +22,8 @@ public final class MapTravelClient {
 
     public static boolean select(UUID id, Screen map) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != map || mc.getConnection() == null) return false;
+        if (mc.screen != map || mc.getConnection() == null
+                || !MapTravelNetwork.available(mc.getConnection().getConnection())) return false;
         var target = targets().stream().filter(s -> s.getWaystoneUid().equals(id)).findFirst();
         if (target.isEmpty()) return false;
         MapTravelScreen.open(target.get());

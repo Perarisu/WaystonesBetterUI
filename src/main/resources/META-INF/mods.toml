@@ -5,6 +5,7 @@ issueTrackerURL="https://github.com/Perarisu/WaystonesBetterUI/issues"
 
 [[mods]]
 modId="waystones_better_ui"
+displayTest="IGNORE_SERVER_VERSION"
 version="@MOD_VERSION@"
 displayName="Waystones – Better UI (传送石碑-更好的界面)"
 displayURL="https://github.com/Perarisu/WaystonesBetterUI"
