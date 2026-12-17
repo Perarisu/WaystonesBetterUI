@@ -1,0 +1,13 @@
+{
+  "mode": "basic",
+  "addon_sha256": "3639f0b22bbbc6bffd2bae8b50528356cc71e0a54b4e81ec3bf3d981ccbc2efb",
+  "server_exit": 0,
+  "client_exit": 0,
+  "probe": "passed",
+  "events": [
+    "server_addon\tfalse",
+    "dedicated_use\tSUCCESS",
+    "native_arrival\tMountain Pass x=12.5, health=8.0, regeneration=0, rings=false"
+  ],
+  "passed": true
+}
