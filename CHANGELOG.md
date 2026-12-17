@@ -1,3 +1,9 @@
+## 0.5.0
+
+- Allow clients to join servers running only Waystones and Balm. Map travel, public name permission checks and rest require the add-on on both sides. Single-player includes all features.
+- Use vanilla Regeneration II and one-tick Saturation I pulses within eight blocks of an activated or global waystone. A green particle ring marks the boundary. Overlapping stones do not stack.
+- Replace direct healing and food settings with regeneration level and saturation interval. Configure particle visibility, density, distance and effect icons on the client.
+
 ## 0.4.2
 
 - Resolve all eight Cataclysm Dimension names from the mod's biome translations when no explicit dimension labels exist. Also recognize matching `dimension_type` translations. Full dimension IDs remain searchable.

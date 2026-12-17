@@ -2,7 +2,9 @@
 
 面向 Minecraft **1.20.1 / Forge** 的独立 Waystones 附属模组，计划在 **CurseForge** 分发。首版面向单人世界与多人服务器，玩家和整合包作者可按需选配地图。
 
-**0.4.2 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
+**0.5.0 试玩版**　右键已激活的普通石碑或共享石碑即可打开目的地选择页。Forge 模组列表可搜索 `Better UI` 或 `传送石碑`。
+
+**客户端必装，服务端选装。** 服务端只有 Waystones 和 Balm 时，玩家可使用石碑列表、搜索、收藏、排序、私人别名、图标、原生传送和 Diorama 点位。服务端也安装同版附属后，开启地图点选传送、公共名称编辑权限查询和石碑休整。单人世界直接具备完整功能。
 
 ## 石碑界面
 
@@ -19,14 +21,19 @@
 ## 大地图与休整
 
 - **Diorama 小地图**　启用小地图和点位显示后，只显示当前视野内已激活的普通石碑。可见范围跟随缩放、旋转和圆形或方形边界变化。
-- **Diorama 全屏地图**　按地图键（默认 M）打开。石碑图标的基准边长为 24 个 GUI 像素，随地图的点位大小设置缩放。每座石碑的描边颜色随机分配后固定。彩色描边绘制在图案下方，总宽 2 个 GUI 像素，外侧露出 1 像素，内侧 1 像素由原图覆盖。左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
-- **石碑休整**　默认在已激活或公开的普通石碑 8 格范围内，每 40 tick 恢复 1 点生命。受伤后先等 100 tick，再累计恢复间隔，第一次回血约在 7 秒后。离开范围中断累计，多碑重叠只生效一次。在存档的 `serverconfig/waystones_better_ui-server.toml` 中可调整半径、受伤等待时间、恢复间隔、回血量和饥饿恢复量（默认 0）。
+- **Diorama 全屏地图**　按地图键（默认 M）打开。石碑图标的基准边长为 24 个 GUI 像素，随地图的点位大小设置缩放。每座石碑的描边颜色随机分配后固定。彩色描边绘制在图案下方，总宽 2 个 GUI 像素，外侧露出 1 像素，内侧 1 像素由原图覆盖。双端安装后，左键点图标查看目的地、坐标、来源和预计费用，Esc 返回原视角。附近可触及的石碑或服务器允许的背包传送可作为来源，Waystones 在服务端执行传送。
+- **石碑休整**　已激活或公开的普通石碑周围有叶绿和黄绿色的粒子圈，默认半径 8 格。受伤后等待 5 秒。缺血时获得原版生命恢复 II，每 25 刻恢复 1 点生命。饥饿时连续休整 5 秒触发一次原版饱和 I，补充 1 点食物和最多 2 点饱和度。多个范围重叠时不叠加。离开或再次受伤会打断饱食计时并停止续期，已获得的休整药效最多再持续 3 秒。
+
+存档内的 `serverconfig/waystones_better_ui-server.toml` 可在 `[rest]` 中设置开关、半径、受伤等待、生命恢复等级、饱和间隔与粒子。旧版自定义回血量和间隔不再使用，升级时请检查 `regenerationLevel` 和 `saturationIntervalTicks`。
+
+客户端 `config/waystones_better_ui-client.toml` 可设置范围粒子开关、密度（1–3）、显示距离、效果图标和药水粒子。隐藏粒子不影响恢复。
 
 ## 安装关系
 
 | 组件 | 安装位置 | 版本或用途 |
 | --- | --- | --- |
 | Minecraft、Forge、Java | 客户端和服务端 | Minecraft 1.20.1、Forge 47.4.16 至 47.x、Java 17。开发基线 Forge 47.4.28 |
+| Waystones – Better UI | 客户端必装，服务端选装 | 0.5.0 |
 | Waystones | 双端必装 | 14.1.17 起的 14.x，开发基线 14.1.21 |
 | Balm | 双端必装 | 7.3.28 起的 7.x，开发基线 7.3.44 |
 | Diorama | 客户端选装 | 全屏地图与 HUD 小地图适配 0.13.0+forge-1.20.1 |
@@ -45,7 +52,7 @@ Use JDK 17. Gradle resolves Forge, Waystones and Balm from public repositories.
 On Windows, run `gradlew.bat build`. The development JAR is written to `build/libs/`. To check the packaged Forge and CurseForge metadata, run the following command with Python 3.11 or later.
 
 ```shell
-python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.4.2.jar
+python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1.20.1-0.5.0.jar
 ```
 
 ## CurseForge distribution
