@@ -2,6 +2,7 @@ package io.github.perarisu.waystonesbetterui.rest;
 
 import net.blay09.mods.waystones.api.IWaystone;
 import net.blay09.mods.waystones.api.WaystonesAPI;
+import net.blay09.mods.waystones.block.WaystoneBlockBase;
 import net.blay09.mods.waystones.block.entity.WaystoneBlockEntity;
 import net.blay09.mods.waystones.core.WaystoneTypes;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.MinecraftForge;
@@ -185,6 +187,8 @@ public final class RestAtWaystones {
 
         private static boolean eligible(ServerPlayer player, BlockEntity entity) {
             if (!(entity instanceof WaystoneBlockEntity waystone) || waystone.isRemoved()) return false;
+            if (waystone.getBlockState().getOptionalValue(WaystoneBlockBase.HALF).orElse(DoubleBlockHalf.LOWER)
+                    == DoubleBlockHalf.UPPER) return false;
             IWaystone stone = waystone.getWaystone();
             return stone.isValid() && WaystoneTypes.WAYSTONE.equals(stone.getWaystoneType())
                     && player.level().dimension().equals(stone.getDimension())

@@ -1284,17 +1284,64 @@ public final class WaystoneInteractionProbe {
             invoke(serverPlayer, "m_21153_", 12.0F);
             return damage();
         });
-        Vitals first = observeRest("rest_after_hit", start, 139, 146, start.health + 1);
-        Vitals next = observeRest("rest_single_interval", first, 37, 43, first.health + 1);
-        await("client health updated", client, () -> (float) invoke(player, "m_21223_") == next.health);
-        Vitals hit = on(server, () -> damage());
-        Vitals healed = observeRest("rest_second_hit_resets_delay", hit, 139, 146, hit.health + 1);
-        Vitals outside = on(server, () -> { moveByStone(37); return vitals(); });
-        checkEqual(healed.health, outside.health, "health on leaving");
-        observeRest("rest_stopped_outside", outside, 100, 106, outside.health);
-        Vitals overlap = on(server, () -> { moveByStone(6); return vitals(); });
-        Vitals resumed = observeRest("rest_two_stones_resume", overlap, 39, 49, overlap.health + 1);
-        observeRest("rest_two_stones_same_rate", resumed, 37, 43, resumed.health + 1);
+        Vitals first = observeRest("rest_after_hit", start, 108, 115, start.health + 1);
+        Vitals next = observeRest("rest_regeneration_ii", first, 23, 27, first.health + 1);
+        await("client regeneration II", client, () -> regeneration(player) == 1);
+        on(server, () -> {
+            checkEqual(1, regeneration(serverPlayer), "server regeneration II");
+            command("effect give @a minecraft:regeneration 6 2 true");
+            return null;
+        });
+        Thread.sleep(1400);
+        on(server, () -> {
+            checkEqual(2, regeneration(serverPlayer), "preserve stronger regeneration");
+            command("effect clear @a minecraft:regeneration");
+            moveByStone(6);
+            Object food = invoke(serverPlayer, "m_36324_");
+            invoke(food, "m_38705_", 12);
+            invoke(food, "m_38717_", 0F);
+            invoke(food, "m_150378_", 0F);
+            return null;
+        });
+        Vitals overlap = on(server, () -> vitals());
+        await("saturation I after five seconds", server, () -> {
+            Object food = invoke(serverPlayer, "m_36324_");
+            int points = (int) invoke(food, "m_38702_");
+            if (points == 12) return false;
+            long elapsed = vitals().tick - overlap.tick;
+            require(elapsed >= 97 && elapsed <= 107, "saturation tick " + elapsed);
+            checkEqual(13, points, "one food point in two overlapping zones");
+            checkEqual(2F, invoke(food, "m_38722_"), "vanilla saturation");
+            record("rest_saturation", elapsed + " ticks, 12 -> 13 food, 0 -> 2 saturation, two anchors");
+            return true;
+        });
+        on(server, () -> { moveByStone(37); return null; });
+        Thread.sleep(3500);
+        Vitals outside = on(server, () -> {
+            checkEqual(-1, regeneration(serverPlayer), "regeneration expires after leaving");
+            return vitals();
+        });
+        observeRest("rest_stopped_outside", outside, 40, 47, outside.health);
+        on(server, () -> {
+            command("fill -10 63 -2 10 63 22 minecraft:grass_block");
+            command("setblock 0 71 19 minecraft:stone");
+            command("gamemode creative @a");
+            invoke(serverPlayer, "m_8999_", invoke(server, "m_129783_"), 0.5, 72.0, 19.0, 180f, 37f);
+            return null;
+        });
+        await("rest circle synchronized", client, () -> {
+            Object rings = field(type("io.github.perarisu.waystonesbetterui.client.RestParticles"), "rings");
+            return rings != null && (double) invoke(rings, "radius") == 8.0
+                    && ((List<?>) invoke(rings, "centers")).equals(List.of(pos(0)));
+        });
+        Thread.sleep(1800);
+        screenshot("rest-ring");
+        record("rest_effects", "regeneration II on both sides, stronger effect preserved, expires outside, radius 8");
+    }
+
+    private static int regeneration(Object target) throws Exception {
+        Object effect = invoke(target, "m_21124_", field(type(MC + "world.effect.MobEffects"), "f_19605_"));
+        return effect == null ? -1 : (int) invoke(effect, "m_19564_");
     }
 
     private static List<String> visibleDestinations(Object screen) throws Exception {
