@@ -93,11 +93,11 @@ Modpacks are welcome to include this mod under the [MIT License](https://github.
 
 ## Credits & Disclosure<br>特别鸣谢与说明
 
-**Special thanks to [arcad1a](https://www.curseforge.com/members/arcad1a/projects) for granting permission to release the waystone UI as a standalone add-on.**<br>
-**特别感谢 [arcad1a](https://www.curseforge.com/members/arcad1a/projects) 授权将石碑界面作为独立附属模组发布。**
+**Special thanks to [Arcad1a](https://www.curseforge.com/members/arcad1a/projects) for granting permission to release the waystone UI as a standalone add-on.**<br>
+**特别感谢 [Arcad1a](https://www.curseforge.com/members/arcad1a/projects) 授权将石碑界面作为独立附属模组发布。**
 
-The destination browser and its UI translations are adapted from Duelcraft by hanzo with permission.<br>
-目的地浏览界面及相关译文经授权改编自 hanzo 的 Duelcraft。
+The interface and related features were adapted from Duelcraft with Arcad1a's permission.<br>
+界面及相关功能经 Arcad1a 授权改编自 Duelcraft。
 
 Thanks to the authors of Waystones, Balm and SunkenInTime’s Diorama.<br>
 感谢 Waystones、Balm 以及 SunkenInTime 的 Diorama 的开发者。

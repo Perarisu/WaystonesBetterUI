@@ -51,8 +51,9 @@ python tools/verify_dependencies.py
 
 ## 鸣谢与许可 · Credits & License
 
-- 特别感谢 [arcad1a](https://www.curseforge.com/members/arcad1a/projects) 授权将石碑界面作为独立附属模组发布。
-- 目的地浏览界面与相关译文经授权改编自 hanzo 的 Duelcraft，感谢 Waystones、Balm 与 Diorama（SunkenInTime）的开发者。
+- 特别感谢 [Arcad1a](https://www.curseforge.com/members/arcad1a/projects) 授权将石碑界面作为独立附属模组发布。
+- 界面及相关功能经 Arcad1a 授权改编自 Duelcraft。
+- 感谢 Waystones、Balm 与 Diorama（SunkenInTime）的开发者。
 - 本项目在创作过程中使用了 AI 辅助。（AI tools were used to assist in the creation of this project.）
 
 本项目原创代码采用 [MIT License](LICENSE)，第三方署名与条款见 [THIRD_PARTY.md](THIRD_PARTY.md)。CurseForge 双语介绍稿见 [publishing/curseforge-description.md](publishing/curseforge-description.md)。
