@@ -1,181 +1,109 @@
 # Waystones – Better UI<br>传送石碑 - 更好的界面
 
-**Minecraft 1.20.1 · Forge · 0.5.0 Beta**
+**Minecraft 1.20.1 · Forge · Java 17**
 
-Waystones – Better UI is a [Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones) add-on that helps you find, organize and personalize your destinations.<br>
-传送石碑 - 更好的界面是 [Waystones（传送石碑）](https://www.curseforge.com/minecraft/mc-mods/waystones) 的附属模组，方便你查找、整理传送点，为每个目的地设置自己的名称和图标。
+Waystones – Better UI is a [Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones) add-on that redesigns the destination screen and adds search, favorites, custom sorting, personal aliases, custom icons, map integration and waystone resting.<br>
+传送石碑 - 更好的界面是 [Waystones（传送石碑）](https://www.curseforge.com/minecraft/mc-mods/waystones) 的附属模组，重新设计了目的地界面，并加入搜索、收藏、自定义排序、私人别名、自定义图标、地图联动和石碑休整功能。
 
-Give your mountain base a star, mark your mine with a diamond and find your Nether farm by typing its coordinates.<br>
-给山顶基地加颗星，用钻石标记矿场，或者输入坐标找到下界农场。
+## Redesigned Interface & Search<br>全新界面与搜索
 
-## Find a destination<br>查找目的地
+Right-click an activated waystone or sharestone to open a gray-blue OreUI-style destination list that highlights your current location and selected dimension.<br>
+右键点击已激活的石碑或共享石碑，即可打开灰蓝色 OreUI 风格的目的地列表，清晰标出当前位置与选中维度。
 
-Right-click an activated waystone or sharestone to open the destination list.<br>
-右键点击已激活的石碑或共享石碑，即可打开目的地列表。
+Press **Ctrl + F** to search by waystone name, coordinates, localized dimension name or full dimension ID, and filter destinations by dimension in the sidebar.<br>
+按 **Ctrl + F** 即可按石碑名称、坐标、本地化维度名或完整维度 ID 搜索，也可以在左侧边栏按维度筛选目的地。
 
-The gray-blue, OreUI-inspired interface highlights your current location and the selected dimension.<br>
-灰蓝色的 OreUI 风格界面会突出显示你所在的位置和选中的维度。
+Click a destination to teleport under your server’s existing Waystones rules, costs and cooldowns.<br>
+单击目的地即可按照服务器现有的 Waystones 规则、费用与冷却时间进行传送。
 
-Press **Ctrl + F** to search by name, coordinates, translated dimension name or dimension ID.<br>
-按 **Ctrl + F**，即可按名称、坐标、维度译名或维度 ID 搜索。
+## Favorites & Custom Sorting<br>收藏与自定义排序
 
-For example, search for `cataclysm_dimension:cataclysm_forge_of_aeons` or use its name in your game language.<br>
-例如，使用简体中文时，输入「万古熔炉」或 `cataclysm_dimension:cataclysm_forge_of_aeons` 都能找到该维度的传送点。
+Click the gold star beside any destination to pin it to the **Favorites** tab.<br>
+点击目的地旁的金色星标，即可将其加入**收藏**页签。
 
-Select a dimension to narrow the list, then click a destination to travel under your server’s Waystones rules.<br>
-选择维度即可缩小查找范围，再单击目的地，按服务器的 Waystones 规则传送。
+Press and hold a destination row or a sidebar dimension to drag and reorder it, or open the **⋮** menu to move a destination up, down, to the top, or forget it.<br>
+长按目的地行或左侧维度即可拖动排序，也可以打开 **⋮** 菜单进行置顶、上移、下移或遗忘操作。
 
-## Favorites and custom sorting<br>收藏与自定义排序
+## Personal Names & Custom Icons<br>私人别名与自定义图标
 
-Click the gold star beside a destination to add it to **Favorites**.<br>
-点击目的地旁的星标，将它加入**收藏**。
+Open **⋮ → Edit** (or right-click a waystone marker on the Diorama map) to customize a destination’s name and icon.<br>
+打开 **⋮ → 编辑**（或在 Diorama 地图上右键点击石碑标记），即可自定义目的地的名称与图标。
 
-Press and hold a row, then drag it to change its position.<br>
-长按一行并拖动，即可调整它在列表中的位置。
+When you stand within eight blocks of a waystone in the same dimension and have edit permission, you edit its public name (and global visibility if permitted).<br>
+当你与石碑处于同一维度、距离不超过 8 格且拥有编辑权限时，修改的是石碑的公共名称（有权限时也可切换公开可见性）。
 
-While the screen is open, **All Destinations** and **Favorites** each remember your selected dimension and scroll position.<br>
-在本次打开的界面中，**全部传送点**和**收藏**会分别记住你选中的维度和滚动位置。
+Otherwise, you set a personal alias that only you can see, and clearing it restores the public name.<br>
+其他情况下，你可以设置仅自己可见的私人别名，清空并保存即可恢复显示公共名称。
 
-## Personal names and icons<br>私人别名与自定义图标
+Click the icon slot to pick from six built-in pixel waystone designs or search textures from Minecraft, installed mods and resource packs by item name, filename or resource path.<br>
+点击图标槽即可从六款内置像素石碑图案中挑选，也可以按物品名、文件名或资源路径搜索原版、已安装模组和资源包中的贴图。
 
-Open **⋮ → Edit** to give a waystone a name that only you can see.<br>
-打开 **⋮ → 编辑**，即可为石碑设置仅自己可见的别名。
+Personal aliases and custom icons are saved locally per player, world or server, and waystone.<br>
+私人别名与自定义图标会在客户端按玩家、世界或服务器以及具体石碑分别保存。
 
-Clear the alias and save to display the public name again.<br>
-清空别名并保存，即可恢复显示公共名称。
+## Map Integration<br>地图联动
 
-Click the icon beside the name to choose from six built-in designs or search for textures from Minecraft, installed mods and resource packs.<br>
-点击名称旁的图标，可以从六款内置图案中挑选，也可以搜索原版、已安装模组和资源包中的贴图。
+Install [Diorama](https://www.curseforge.com/minecraft/mc-mods/diorama) on your client to display activated ordinary waystones with your custom icons on both the fullscreen map and minimap.<br>
+客户端安装 [Diorama](https://www.curseforge.com/minecraft/mc-mods/diorama) 后，即可在全屏地图与小地图上以自定义图标显示已激活的普通石碑。
 
-Try searching for `diamond` or `minecraft:textures/item/diamond.png` to mark a mine.<br>
-试着搜索「钻石」或 `minecraft:textures/item/diamond.png`，为矿场选一个钻石图标。
+With Waystones – Better UI installed on both client and server (or in singleplayer), left-click a map marker to preview its coordinates, departure source and estimated cost, then confirm to teleport.<br>
+双端安装本模组（或在单人游戏）时，左键点击地图标记即可预览坐标、传送来源与预计费用，确认后即可传送。
 
-The client saves your aliases and icons separately for each player, world or server, and waystone.<br>
-客户端会按玩家、世界或服务器以及具体石碑，分别保存你的别名和图标。
-
-To change a public name, you need edit permission and must be in the same dimension, within eight blocks of the waystone’s center.<br>
-要修改公共名称，你需要拥有编辑权限，且与石碑处于同一维度，距离石碑中心不超过 8 格。
-
-## Diorama map integration<br>Diorama 地图联动
-
-Install [Diorama](https://www.curseforge.com/minecraft/mc-mods/diorama) on your client to see activated waystones on the fullscreen map and minimap.<br>
-客户端安装 [Diorama](https://www.curseforge.com/minecraft/mc-mods/diorama) 后，即可在全屏地图和小地图上看到已激活的普通石碑。
-
-Open the fullscreen map with your configured map key (**M** by default) and right-click a marker to edit it.<br>
-按你绑定的全屏地图键（默认为 **M**）打开地图，右键点击石碑标记即可编辑。
-
-With the add-on installed on both sides, left-click a marker to review the destination, coordinates, departure point and estimated cost before confirming travel.<br>
-双端安装本附属后，左键点击标记即可查看目的地、坐标、传送来源和预计费用，再决定是否确认传送。
-
-Press **Esc** to return to the same map view.<br>
-按 **Esc** 即可返回先前的地图视角。
-
-Waystones checks which destinations you can see, where you can travel from, how much the trip costs and whether your cooldown has expired.<br>
-Waystones 会在服务端检查目的地可见性、传送来源、费用和冷却时间。
+Map teleportation requires a valid departure source, such as a reachable waystone or server-enabled inventory travel, and follows all Waystones rules and cooldowns.<br>
+地图传送需要有效的传送来源（例如附近可触及的石碑或服务器允许的背包传送），并完全遵循 Waystones 的传送规则与冷却。
 
 Support for Xaero’s World Map, JourneyMap and FTB Chunks is planned.<br>
-Xaero’s World Map、JourneyMap 和 FTB Chunks 的适配仍在计划中。
+Xaero’s World Map、JourneyMap 与 FTB Chunks 的适配仍在计划中。
 
-## Resting at a waystone<br>石碑休整
+## Waystone Resting<br>石碑休整
 
-A green ring marks the resting area around an activated or global waystone, with a default radius of eight blocks.<br>
-已激活或公开的普通石碑周围会出现绿色粒子圈，标出默认半径为 8 格的休整范围。
+When installed on the server (or in singleplayer), activated and global ordinary waystones project a green particle ring marking a resting area (8 blocks by default).<br>
+服务端安装本模组（或单人游戏）时，已激活或公开的普通石碑周围会出现绿色粒子圈，标出休整范围（默认半径 8 格）。
 
-By default, if you are missing health and have avoided damage for five seconds, you gain Regeneration II while resting.<br>
-默认设置下，如果你的生命值未满，且已连续 5 秒未受伤，休整时就会获得生命恢复 II。
+Staying inside after avoiding damage for 5 seconds grants Regeneration II while injured, and every 5 seconds of uninterrupted rest restores hunger and saturation while hungry.<br>
+连续 5 秒未受伤后停留在范围内，生命未满时会获得生命恢复 II，饥饿时每连续休整 5 秒会恢复饥饿值与饱和度。
 
-If you are hungry, every five seconds of uninterrupted rest restores one hunger point and up to two saturation points.<br>
-饥饿时，每连续休整 5 秒可恢复 1 点饥饿值和最多 2 点饱和度。
+Taking damage or leaving the area interrupts resting, and overlapping waystone zones do not stack.<br>
+再次受伤或离开范围会打断休整，多座石碑的休整范围不会叠加。
 
-Leaving the area or taking damage interrupts recovery, and overlapping resting areas give the same benefits as a single waystone.<br>
-离开范围或再次受伤会打断休整，多座石碑的恢复效果不会叠加。
+Server owners can disable or tune resting in `serverconfig/waystones_better_ui-server.toml`, and players can customize particle and effect display in `config/waystones_better_ui-client.toml`.<br>
+服务器管理员可在 `serverconfig/waystones_better_ui-server.toml` 中关闭或调整休整参数，玩家可在 `config/waystones_better_ui-client.toml` 中自定义粒子与效果显示。
 
-**Server settings**<br>
-**服务端设置**
+## Installation & Multiplayer<br>安装与多人兼容
 
-In your world’s `serverconfig/waystones_better_ui-server.toml`, you can turn resting on or off and adjust its radius, damage delay, regeneration level, hunger recovery interval and particles.<br>
-在存档的 `serverconfig/waystones_better_ui-server.toml` 中，可以开关休整功能，设置范围半径、受伤后的等待时间、生命恢复等级、饱食恢复间隔和粒子效果。
+Requires **Minecraft 1.20.1**, **Java 17**, **Forge 47.4.16+** (47.x), [Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones) **14.1.17+** (14.x) and [Balm](https://www.curseforge.com/minecraft/mc-mods/balm) **7.3.28+** (7.x) on both sides.<br>
+双端均需 **Minecraft 1.20.1**、**Java 17**、**Forge 47.4.16+**（47.x）、[Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones) **14.1.17+**（14.x）与 [Balm](https://www.curseforge.com/minecraft/mc-mods/balm) **7.3.28+**（7.x）。
 
-**Client settings**<br>
-**客户端设置**
+**Client-only multiplayer** works on servers running Waystones and Balm, giving you the redesigned interface, search, favorites, custom sorting, personal aliases, custom icons, standard teleportation and Diorama map markers.<br>
+**仅客户端安装**即可加入已安装 Waystones 和 Balm 的服务器，使用全新界面、搜索、收藏、排序、私人别名、自定义图标、常规传送与 Diorama 地图标记。
 
-Use `config/waystones_better_ui-client.toml` to control particle visibility, density, render distance, effect icons and potion particles.<br>
-在 `config/waystones_better_ui-client.toml` 中，可以调整范围粒子的显示、密度和可见距离，以及状态效果图标和药水粒子的显示方式。
+**Client + server installation** (or singleplayer) additionally enables map teleportation, public name edit permission checks and waystone resting.<br>
+**客户端与服务端同时安装**（或单人游戏）将额外启用地图点选传送、公共名称编辑权限查询与石碑休整。
 
-## Installation and multiplayer<br>安装与多人游戏
+Interface languages include English, Simplified Chinese, Traditional Chinese, Japanese, Korean, French, Spanish, Brazilian Portuguese and Vietnamese.<br>
+界面支持英语、简体中文、繁体中文、日语、韩语、法语、西班牙语、巴西葡萄牙语与越南语。
 
-Use **Minecraft 1.20.1**, **Java 17** and **Forge 47.4.16 or later in the 47.x series**.<br>
-请使用 **Minecraft 1.20.1**、**Java 17** 和 **Forge 47.4.16 起的 47.x 版本**。
+## Resource Packs & Modpacks<br>资源包与整合包
 
-Both the client and server need [Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones) 14.1.17 or later in the 14.x series and [Balm](https://www.curseforge.com/minecraft/mc-mods/balm) 7.3.28 or later in the 7.x series.<br>
-客户端和服务端均需安装 [Waystones](https://www.curseforge.com/minecraft/mc-mods/waystones)（14.1.17 起的 14.x 版本）和 [Balm](https://www.curseforge.com/minecraft/mc-mods/balm)（7.3.28 起的 7.x 版本）。
+To add custom icons via a resource pack, place 16×16 transparent PNG files under `assets/<namespace>/textures/waypoint_icons/`, reload resource packs and search their filename in the icon picker.<br>
+如需通过资源包添加自定义图标，将 16×16 透明 PNG 放入 `assets/<namespace>/textures/waypoint_icons/`，重载资源包后在选图页搜索文件名即可。
 
-**Install Better UI on the client to use the new interface.**<br>
-**在客户端安装 Better UI 即可使用新界面。**
+Modpacks are welcome to include this mod under the [MIT License](https://github.com/Perarisu/WaystonesBetterUI/blob/main/LICENSE) and [third-party notices](https://github.com/Perarisu/WaystonesBetterUI/blob/main/THIRD_PARTY.md).<br>
+欢迎整合包在遵守 [MIT 许可证](https://github.com/Perarisu/WaystonesBetterUI/blob/main/LICENSE)与[第三方声明](https://github.com/Perarisu/WaystonesBetterUI/blob/main/THIRD_PARTY.md)的前提下收录本模组。
 
-On a server running just Waystones and Balm, you can search, sort, save favorites, customize names and icons, travel from the list and see markers in Diorama.<br>
-服务器只安装 Waystones 和 Balm 时，你仍可搜索、排序、收藏、设置私人别名和图标、从列表传送，以及在 Diorama 中查看石碑标记。
-
-**Install the same version of Better UI on the server to enable map travel, public name permission checks and waystone resting.**<br>
-**服务端安装同版 Better UI 后，即可启用地图传送、公共名称编辑权限查询和石碑休整。**
-
-Singleplayer includes these features automatically, and map features require Diorama on the client.<br>
-单人游戏自动具备上述服务端功能，地图联动还需在客户端安装 Diorama。
-
-## Languages<br>支持语言
-
-The interface is available in English, Simplified Chinese, Traditional Chinese, Japanese, Korean, French, Spanish, Brazilian Portuguese and Vietnamese.<br>
-界面支持英语、简体中文、繁体中文、日语、韩语、法语、西班牙语、巴西葡萄牙语和越南语。
-
-## Frequently asked questions<br>常见问题
-
-**Can I use Better UI without a map mod?**<br>
-**没有地图模组也能用吗？**
-
-Yes, you can use the destination list, search, favorites, sorting, aliases and icons with just the required dependencies.<br>
-可以，只装必需的前置模组就能使用目的地列表、搜索、收藏、排序、私人别名和图标。
-
-**Can I add my own icons?**<br>
-**怎样添加自己的图标？**
-
-Place a 16×16 transparent PNG in your resource pack at `assets/my_pack/textures/waypoint_icons/camp.png`, reload the pack and search for `camp` in the icon picker.<br>
-将一张 16×16 的透明 PNG 放到资源包的 `assets/my_pack/textures/waypoint_icons/camp.png`，重载资源包后，在选图页搜索 `camp` 即可。
-
-**Does clicking the map let me teleport from anywhere?**<br>
-**点击地图就能从任意地点传送吗？**
-
-You need a valid departure point, such as a waystone within reach or inventory teleportation enabled by the server.<br>
-你需要有效的传送来源，例如附近可触及的石碑，或服务器允许使用的背包传送。
-
-**Can I include Better UI in a modpack?**<br>
-**可以把 Better UI 加入整合包吗？**
-
-Modpack authors are welcome to include Better UI under the [project license](https://github.com/Perarisu/WaystonesBetterUI/blob/main/LICENSE) and [applicable third-party terms](https://github.com/Perarisu/WaystonesBetterUI/blob/main/THIRD_PARTY.md).<br>
-欢迎整合包作者在遵守[项目许可证](https://github.com/Perarisu/WaystonesBetterUI/blob/main/LICENSE)及[第三方授权条款](https://github.com/Perarisu/WaystonesBetterUI/blob/main/THIRD_PARTY.md)的前提下收录本模组。
-
-## Credits<br>特别鸣谢
+## Credits & Disclosure<br>特别鸣谢与说明
 
 **Special thanks to [arcad1a](https://www.curseforge.com/members/arcad1a/projects) for granting permission to release the waystone UI as a standalone add-on.**<br>
-**特别感谢 [arcad1a](https://www.curseforge.com/members/arcad1a/projects) 授权我们将石碑界面作为独立附属模组发布。**
+**特别感谢 [arcad1a](https://www.curseforge.com/members/arcad1a/projects) 授权将石碑界面作为独立附属模组发布。**
 
-We adapted the destination browser and its translations from hanzo’s Duelcraft with permission.<br>
-目的地选择界面及相关译文经授权改编自 hanzo 的 Duelcraft。
+The destination browser and its UI translations are adapted from Duelcraft by hanzo with permission.<br>
+目的地浏览界面及相关译文经授权改编自 hanzo 的 Duelcraft。
 
-Thanks to the developers of Waystones and Balm, and to SunkenInTime for creating Diorama.<br>
-感谢 Waystones 和 Balm 的开发者，也感谢 SunkenInTime 制作了 Diorama。
+Thanks to the authors of Waystones, Balm and SunkenInTime’s Diorama.<br>
+感谢 Waystones、Balm 以及 SunkenInTime 的 Diorama 的开发者。
 
-## AI disclosure<br>AI 使用声明
+AI tools were used to assist in the creation of this project.<br>
+本项目在创作过程中使用了 AI 辅助。
 
-We used AI tools to help design the project logo and to write and translate this description.<br>
-本项目使用 AI 工具辅助设计项目 Logo，并撰写和翻译本页介绍。
-
-The logo started with an AI-generated draft based on the mod’s standard waystone icon and was refined on a 64×64 pixel grid.<br>
-项目 Logo 以模组内的普通石碑图标为参考，由 AI 生成草图，再按 64×64 像素网格整理成稿。
-
-## Source code and feedback<br>源码与反馈
-
-Perarisu maintains [Waystones – Better UI on GitHub](https://github.com/Perarisu/WaystonesBetterUI).<br>
-本项目由 Perarisu 维护，源码托管在 [GitHub](https://github.com/Perarisu/WaystonesBetterUI)。
-
-You can [report bugs or suggest features](https://github.com/Perarisu/WaystonesBetterUI/issues) in English or Chinese.<br>
-欢迎使用中文或英文[反馈问题或提出功能建议](https://github.com/Perarisu/WaystonesBetterUI/issues)。
+Source code and issue tracking are hosted on [GitHub](https://github.com/Perarisu/WaystonesBetterUI) ([Issues](https://github.com/Perarisu/WaystonesBetterUI/issues)).<br>
+源码与问题反馈托管在 [GitHub](https://github.com/Perarisu/WaystonesBetterUI)（[Issues](https://github.com/Perarisu/WaystonesBetterUI/issues)）。
