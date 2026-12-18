@@ -57,6 +57,8 @@ python tools/verify_dependencies.py --jar build/libs/waystones-better-ui-forge-1
 
 ## CurseForge distribution
 
+[CurseForge project description in English and Chinese](publishing/curseforge-description.md) · [CurseForge 中英逐句对照介绍](publishing/curseforge-description.md)
+
 For each release, generate the upload API's `metadata` field from the release notes and the project's file relations. The command prints JSON for the chosen release channel.
 
 ```shell
@@ -66,3 +68,8 @@ python publishing/curseforge_metadata.py --changelog CHANGELOG.md --release-type
 Use the path to the release's Markdown changelog. [File relations](publishing/curseforge-relations.json) · [CurseForge upload API](https://support.curseforge.com/en/support/solutions/articles/9000197321-curseforge-api)
 
 Project code is available under the MIT license. [License](LICENSE) · [Credits and third-party notices](THIRD_PARTY.md)
+
+## AI disclosure · AI 使用声明
+
+We used AI tools to help design the project logo and to write and translate the CurseForge description.<br>
+本项目使用 AI 工具辅助设计项目 Logo，并撰写和翻译 CurseForge 项目介绍。
